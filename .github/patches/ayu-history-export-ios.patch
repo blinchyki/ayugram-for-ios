@@ -1,0 +1,484 @@
+diff --git a/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift b/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
+--- a/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
++++ b/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
+@@ -19,6 +19,7 @@
+     case ghost, read, online, typing, recording, uploading, stories
+     case offlineAfterSending, readOnSend, quickToggle
+     case ignoreProtection, screenshots
++    case historyExport, historyExportFormat, historyExportScope
+     case customFonts, customFontFile, customFontName
+     case history, premium, saveDeleted, saveEdited, saveBots, showSeconds, hideStories, disableSimilarChannels, hidePremiumStatuses
+     case scheduleInGhost, disableAds, disableLinkWarning, disableGreeting, dimDeleted, repeatMessage, confirmStickers, confirmGifs, confirmVoice, confirmVideo, confirmRead
+ }
+@@ -162,6 +163,14 @@
+     entries.append(.footer(id: 439, section: .chats, text: s("Ayu.LocalOnly")))
+ 
+     entries.append(.header(id: 550, section: .history, text: s("Ayu.HistoryExportSection")))
++    entries.append(.link(id: 551, section: .history, link: .historyExport, symbol: "square.and.arrow.up", tint: .blue, title: s("Ayu.ExportHistory"), label: s("Ayu.ExportHistoryAction"), value: true))
++    entries.append(.link(id: 552, section: .history, link: .historyExportFormat, symbol: "doc.text", tint: .green, title: s("Ayu.ExportFormat"), label: extra.historyExportFormat == "html" ? s("Ayu.ExportFormatHTML") : s("Ayu.ExportFormatPDF"), value: true))
++    entries.append(.link(id: 553, section: .history, link: .historyExportScope, symbol: "scope", tint: .orange, title: s("Ayu.ExportScope"), label: extra.historyExportScope == "all" ? s("Ayu.ExportScopeAll") : s("Ayu.ExportScopeSelected"), value: true))
++    entries.append(.footer(id: 554, section: .history, text: s("Ayu.ExportHistoryFooter")))
++
+     entries.append(.header(id: 600, section: .appearance, text: s("Ayu.AppearanceSection")))
+     entries.append(.toggle(id: 601, section: .appearance, key: .customFonts, symbol: "textformat.alt", tint: .purple, title: s("Ayu.CustomFonts"), subtitle: s("Ayu.CustomFontsInfo"), value: extra.customFontsEnabled, enabled: true))
+     entries.append(.link(id: 602, section: .appearance, link: .customFontFile, symbol: "doc.badge.plus", tint: .blue, title: s("Ayu.CustomFontFile"), label: extra.customFontFileName ?? s("Ayu.CustomFontFileNotSelected"), value: extra.customFontsEnabled))
+@@ -245,6 +254,15 @@
+         case .confirmVoice: settings.updateExtra { $0.confirmVoiceMessages = value }
+         case .confirmVideo: settings.updateExtra { $0.confirmVideoMessages = value }
+         case .confirmRead: settings.updateExtra { $0.confirmReadReceipt = value }
++        case .historyExport: break
++        case .historyExportFormat: break
++        case .historyExportScope: break
+         case .customFonts: settings.updateExtra { $0.customFontsEnabled = value }
+         case .customFontFile: break
+         case .customFontName: break
+@@ -270,6 +288,8 @@
+         case .disableSimilarChannels: return .customFonts
+         case .hidePremiumStatuses: return .customFonts
+         case .showSeconds: return .customFonts
++        case .historyExport: return .historyExportFormat
++        case .historyExportFormat: return .historyExportScope
++        case .historyExportScope: return .customFonts
+         case .customFonts: return .customFontFile
+         case .customFontFile: return .customFontName
+         case .customFontName: return .showSeconds
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
+--- a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
+@@ -45,6 +46,10 @@
+     @Setting("ayugram.customFonts.enabled", defaultValue: false)
+     static var customFontsEnabled: Bool
+ 
++    @Setting("ayugram.historyExport.format", defaultValue: "html")
++    static var historyExportFormat: String
++
++    @Setting("ayugram.historyExport.scope", defaultValue: "all")
++    static var historyExportScope: String
+ 
+     @Setting("ayugram.showMessageSeconds", defaultValue: false)
+     static var showMessageSeconds: Bool
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift
+--- a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift
+@@ -15,6 +16,12 @@
+     var customFontsEnabled: Bool {
+         get { AyuGramSettings.customFontsEnabled }
+         set { AyuGramSettings.customFontsEnabled = newValue }
+     }
+ 
++    var historyExportFormat: String {
++        get { AyuGramSettings.historyExportFormat }
++        set { AyuGramSettings.historyExportFormat = newValue }
++    }
++
++    var historyExportScope: String {
++        get { AyuGramSettings.historyExportScope }
++        set { AyuGramSettings.historyExportScope = newValue }
++    }
++
+     var showMessageSeconds: Bool {
+         get { AyuGramSettings.showMessageSeconds }
+         set { AyuGramSettings.showMessageSeconds = newValue }
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramHistoryExporter.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramHistoryExporter.swift
+--- /dev/null
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramHistoryExporter.swift
+@@ -0,0 +1,380 @@
++import Foundation
++import UIKit
++import SwiftSignalKit
++import TelegramCore
++import Postbox
++import PDFKit
++
++final class AyuGramHistoryExporter {
++    static let shared = AyuGramHistoryExporter()
++    
++    private let queue = DispatchQueue(label: "com.ayugram.historyexporter", qos: .userInitiated)
++    
++    enum ExportFormat: String {
++        case html = "html"
++        case pdf = "pdf"
++    }
++    
++    enum ExportScope: String {
++        case all = "all"
++        case selected = "selected"
++    }
++    
++    enum ExportError: Error, LocalizedError {
++        case noHistoryEnabled
++        case noMessagesFound
++        case writeFailed(String)
++        case pdfGenerationFailed(String)
++        
++        var errorDescription: String? {
++            switch self {
++            case .noHistoryEnabled:
++                return "Message history is not enabled in AyuGram settings"
++            case .noMessagesFound:
++                return "No messages found for the selected scope"
++            case .writeFailed(let msg):
++                return "Failed to write export file: \(msg)"
++            case .pdfGenerationFailed(let msg):
++                return "PDF generation failed: \(msg)"
++            }
++        }
++    }
++    
++    struct ExportResult {
++        let fileURL: URL
++        let messageCount: Int
++        let chatCount: Int
++    }
++    
++    func export(
++        format: ExportFormat,
++        scope: ExportScope,
++        progress: @escaping (Double, String) -> Void,
++        completion: @escaping (Result<ExportResult, Error>) -> Void
++    ) {
++        queue.async {
++            self.performExport(format: format, scope: scope, progress: progress, completion: completion)
++        }
++    }
++    
++    private func performExport(
++        format: ExportFormat,
++        scope: ExportScope,
++        progress: @escaping (Double, String) -> Void,
++        completion: @escaping (Result<ExportResult, Error>) -> Void
++    ) {
++        let accountManager = AyuGramAccountManager.shared
++        guard let account = accountManager.currentAccount else {
++            DispatchQueue.main.async { completion(.failure(ExportError.noHistoryEnabled)) }
++            return
++        }
++        
++        let postbox = account.postbox
++        let settings = AyuGramSettings.shared
++        
++        guard settings.snapshot.messageHistory else {
++            DispatchQueue.main.async { completion(.failure(ExportError.noHistoryEnabled)) }
++            return
++        }
++        
++        let extra = settings.extra
++        let policyKey = PreferencesKey(value: 0x415956)
++        
++        postbox.transaction { transaction -> (Set<PeerId>, [MessageId: Message]) in
++            let policy = transaction.getPreferencesEntry(key: policyKey)?.get(AyuGramHistoryPolicy.self) ?? AyuGramHistoryPolicy()
++            let selectedChats = Set(policy.selectedChats)
++            
++            var messageIds: [MessageId] = []
++            
++            if scope == .all || selectedChats.isEmpty {
++                let range = MessageHistoryRange(location: .UpperBound, count: 10000)
++                let view = transaction.messageHistoryViewForLocation(.peer(peerId: account.peerId), combinedReadStates: nil, tagMask: .all, groupReference: nil, count: 10000, summaryComponents: [],chatListFilters: [])
++                // We'll collect from all peers
++                transaction.enumeratePeerMessages(account.peerId, { id, message in
++                    if ayuGramIsHistoryCandidate(transaction: transaction, id: id) {
++                        messageIds.append(id)
++                    }
++                    return true
++                })
++            } else {
++                for peerId in selectedChats {
++                    transaction.enumeratePeerMessages(peerId, { id, message in
++                        if ayuGramIsHistoryCandidate(transaction: transaction, id: id) {
++                            messageIds.append(id)
++                        }
++                        return true
++                    })
++                }
++            }
++            
++            var messages: [MessageId: Message] = [:]
++            for id in messageIds {
++                if let message = transaction.getMessage(id) {
++                    messages[id] = message
++                }
++            }
++            
++            return (selectedChats, messages)
++        } completion: { result in
++            let (selectedChats, messages) = result
++            
++            guard !messages.isEmpty else {
++                DispatchQueue.main.async { completion(.failure(ExportError.noMessagesFound)) }
++                return
++            }
++            
++            let groupedMessages = Dictionary(grouping: messages.values) { $0.peerId }
++            let chatCount = groupedMessages.count
++            let messageCount = messages.count
++            
++            progress(0.3, "Generating \(format.rawValue.uppercased())...")
++            
++            let documentsURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
++            let formatter = DateFormatter()
++            formatter.dateFormat = "yyyy-MM-dd_HH-mm-ss"
++            let timestamp = formatter.string(from: Date())
++            let fileName = "AyuGram_History_\(timestamp).\(format.rawValue)"
++            let fileURL = documentsURL.appendingPathComponent(fileName)
++            
++            do {
++                switch format {
++                case .html:
++                    try self.generateHTML(fileURL: fileURL, groupedMessages: groupedMessages, account: account, progress: progress)
++                case .pdf:
++                    try self.generatePDF(fileURL: fileURL, groupedMessages: groupedMessages, account: account, progress: progress)
++                }
++                
++                DispatchQueue.main.async {
++                    completion(.success(ExportResult(fileURL: fileURL, messageCount: messageCount, chatCount: chatCount)))
++                }
++            } catch {
++                DispatchQueue.main.async { completion(.failure(error)) }
++            }
++        }
++    }
++    
++    private func generateHTML(
++        fileURL: URL,
++        groupedMessages: [PeerId: [Message]],
++        account: Account,
++        progress: @escaping (Double, String) -> Void
++    ) throws {
++        var html = """
++        <!DOCTYPE html>
++        <html lang="en">
++        <head>
++            <meta charset="UTF-8">
++            <meta name="viewport" content="width=device-width, initial-scale=1.0">
++            <title>AyuGram History Export</title>
++            <style>
++                body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 20px; background: #f5f5f5; }
++                .chat { background: white; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow: hidden; }
++                .chat-header { background: #007AFF; color: white; padding: 16px; font-weight: 600; }
++                .message { padding: 12px 16px; border-bottom: 1px solid #eee; display: flex; gap: 8px; }
++                .message:last-child { border-bottom: none; }
++                .message.outgoing { background: #f0f0f0; }
++                .message.incoming { background: white; }
++                .avatar { width: 32px; height: 32px; border-radius: 50%; background: #007AFF; color: white; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; flex-shrink: 0; margin-top: 4px; }
++                .message-content { flex: 1; min-width: 0; }
++                .message-header { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 13px; color: #666; }
++                .sender-name { font-weight: 600; color: #333; }
++                .message-time { color: #999; }
++                .message-text { word-wrap: break-word; line-height: 1.4; }
++                .message-media { margin-top: 8px; color: #007AFF; font-size: 13px; }
++                .deleted-badge { background: #ff3b30; color: white; padding: 2px 6px; border-radius: 4px; font-size: 10px; margin-left: 8px; }
++                .edited-badge { background: #ff9f0a; color: white; padding: 2px 6px; border-radius: 4px; font-size: 10px; margin-left: 8px; }
++                .meta { text-align: center; padding: 20px; color: #999; font-size: 13px; }
++            </style>
++        </head>
++        <body>
++            <div class="meta">AyuGram History Export • \(DateFormatter.localizedString(from: Date(), dateStyle: .medium, timeStyle: .short))</div>
++        """
++        
++        let totalChats = groupedMessages.count
++        var processedChats = 0
++        
++        for (peerId, messages) in groupedMessages.sorted(by: { lhs, rhs in
++            guard let lm = lhs.value.last, let rm = rhs.value.last else { return false }
++            return lm.timestamp > rm.timestamp
++        }) {
++            processedChats += 1
++            progress(0.3 + 0.6 * Double(processedChats) / Double(totalChats), "Processing chat \(processedChats)/\(totalChats)...")
++            
++            let peer = account.postbox.sync { transaction in
++                transaction.getPeer(peerId)
++            } ?? TelegramUser(peerId: peerId, accessHash: nil, firstName: "Unknown", lastName: nil, username: nil, phone: nil, photo: [], botInfo: nil, restrictionInfo: nil, flags: [], emojiStatus: nil, usernames: [], storiesHidden: false, storiesMaxID: nil, color: nil, profileColor: nil)
++            
++            let peerName = peer.displayTitle(strings: PrimaryStubs(), displayOrder: .firstLast)
++            let peerInitials = String(peerName.prefix(2)).uppercased()
++            
++            html += "<div class=\"chat\"><div class=\"chat-header\">\(self.escapeHTML(peerName))</div>"
++            
++            for message in messages.sorted(by: { $0.timestamp < $1.timestamp }) {
++                let isOutgoing = message.flags.contains(.Outgoing)
++                let className = isOutgoing ? "message outgoing" : "message incoming"
++                
++                var senderName = ""
++                if !isOutgoing, let author = message.author {
++                    senderName = author.displayTitle(strings: PrimaryStubs(), displayOrder: .firstLast)
++                }
++                
++                let timeStr = DateFormatter.localizedString(from: Date(timeIntervalSince1970: Double(message.timestamp)), dateStyle: .none, timeStyle: .short)
++                let dateStr = DateFormatter.localizedString(from: Date(timeIntervalSince1970: Double(message.timestamp)), dateStyle: .short, timeStyle: .none)
++                
++                var text = ""
++                for attribute in message.attributes {
++                    if let textAttr = attribute as? TextMessageAttribute {
++                        text = self.escapeHTML(textAttr.text)
++                        break
++                    }
++                }
++                
++                var mediaDesc = ""
++                for media in message.media {
++                    if let _ = media as? TelegramMediaImage { mediaDesc += "📷 Photo "; }
++                    else if let _ = media as? TelegramMediaFile { mediaDesc += "📎 File "; }
++                    else if let _ = media as? TelegramMediaAction { mediaDesc += "⚙️ Action "; }
++                }
++                
++                var badges = ""
++                if message.flags.contains(.Deleted) { badges += "<span class=\"deleted-badge\">DELETED</span>" }
++                for attr in message.attributes {
++                    if attr is EditedMessageAttribute { badges += "<span class=\"edited-badge\">EDITED</span>"; break }
++                }
++                
++                html += """
++                <div class="\(className)">
++                    <div class="avatar">\(self.escapeHTML(peerInitials))</div>
++                    <div class="message-content">
++                        <div class="message-header">
++                            <span class="sender-name">\(isOutgoing ? "You" : self.escapeHTML(senderName))</span>
++                            <span class="message-time">\(dateStr) \(timeStr)</span>
++                        </div>
++                        <div class="message-text">\(text)\(badges)</div>
++                        \(mediaDesc.isEmpty ? "" : "<div class=\"message-media\">\(mediaDesc)</div>")
++                    </div>
++                </div>
++                """
++            }
++            
++            html += "</div>"
++        }
++        
++        html += """
++        </body>
++        </html>
++        """
++        
++        try html.write(to: fileURL, atomically: true, encoding: .utf8)
++    }
++    
++    private func generatePDF(
++        fileURL: URL,
++        groupedMessages: [PeerId: [Message]],
++        account: Account,
++        progress: @escaping (Double, String) -> Void
++    ) throws {
++        let pdfDocument = PDFDocument()
++        let pageRect = CGRect(x: 0, y: 0, width: 595, height: 842) // A4
++        var currentPage: PDFPage?
++        var yOffset: CGFloat = 40
++        let leftMargin: CGFloat = 40
++        let rightMargin: CGFloat = 40
++        let contentWidth = pageRect.width - leftMargin - rightMargin
++        
++        func newPage() {
++            if let page = currentPage { pdfDocument.insert(page, at: pdfDocument.pageCount) }
++            currentPage = PDFPage()
++            yOffset = 40
++        }
++        
++        func drawText(_ text: String, font: UIFont, color: UIColor, x: CGFloat, y: CGFloat, maxWidth: CGFloat) -> CGFloat {
++            let attributes: [NSAttributedString.Key: Any] = [
++                .font: font,
++                .foregroundColor: color
++            ]
++            let attributedString = NSAttributedString(string: text, attributes: attributes)
++            let boundingRect = attributedString.boundingRect(
++                with: CGSize(width: maxWidth, height: .greatestFiniteMagnitude),
++                options: [.usesLineFragmentOrigin, .usesFontLeading],
++                context: nil
++            )
++            attributedString.draw(in: CGRect(x: x, y: y, width: boundingRect.width, height: boundingRect.height))
++            return boundingRect.height
++        }
++        
++        newPage()
++        
++        // Title page
++        drawText("AyuGram History Export", font: .boldSystemFont(ofSize: 28), color: .black, x: leftMargin, y: yOffset, maxWidth: contentWidth)
++        yOffset += 40
++        drawText(DateFormatter.localizedString(from: Date(), dateStyle: .full, timeStyle: .short), font: .systemFont(ofSize: 14), color: .gray, x: leftMargin, y: yOffset, maxWidth: contentWidth)
++        
++        let totalChats = groupedMessages.count
++        var processedChats = 0
++        
++        for (peerId, messages) in groupedMessages.sorted(by: { lhs, rhs in
++            guard let lm = lhs.value.last, let rm = rhs.value.last else { return false }
++            return lm.timestamp > rm.timestamp
++        }) {
++            processedChats += 1
++            progress(0.3 + 0.6 * Double(processedChats) / Double(totalChats), "Processing chat \(processedChats)/\(totalChats)...")
++            
++            let peer = account.postbox.sync { transaction in
++                transaction.getPeer(peerId)
++            } ?? TelegramUser(peerId: peerId, accessHash: nil, firstName: "Unknown", lastName: nil, username: nil, phone: nil, photo: [], botInfo: nil, restrictionInfo: nil, flags: [], emojiStatus: nil, usernames: [], storiesHidden: false, storiesMaxID: nil, color: nil, profileColor: nil)
++            
++            let peerName = peer.displayTitle(strings: PrimaryStubs(), displayOrder: .firstLast)
++            
++            // Chat header
++            if yOffset > pageRect.height - 100 { newPage() }
++            yOffset += drawText(peerName, font: .boldSystemFont(ofSize: 18), color: .systemBlue, x: leftMargin, y: yOffset, maxWidth: contentWidth)
++            yOffset += 16
++            
++            for message in messages.sorted(by: { $0.timestamp < $1.timestamp }) {
++                let isOutgoing = message.flags.contains(.Outgoing)
++                let timeStr = DateFormatter.localizedString(from: Date(timeIntervalSince1970: Double(message.timestamp)), dateStyle: .short, timeStyle: .medium)
++                
++                var text = ""
++                for attribute in message.attributes {
++                    if let textAttr = attribute as? TextMessageAttribute {
++                        text = textAttr.text
++                        break
++                    }
++                }
++                
++                var mediaDesc = ""
++                for media in message.media {
++                    if let _ = media as? TelegramMediaImage { mediaDesc += " [Photo] " }
++                    else if let _ = media as? TelegramMediaFile { mediaDesc += " [File] " }
++                    else if let _ = media as? TelegramMediaAction { mediaDesc += " [Action] " }
++                }
++                
++                var badges = ""
++                if message.flags.contains(.Deleted) { badges += " [DELETED]" }
++                for attr in message.attributes {
++                    if attr is EditedMessageAttribute { badges += " [EDITED]"; break }
++                }
++                
++                if yOffset > pageRect.height - 80 { newPage() }
++                
++                let sender = isOutgoing ? "You" : (message.author?.displayTitle(strings: PrimaryStubs(), displayOrder: .firstLast) ?? "Unknown")
++                let header = "\(sender) • \(timeStr)\(badges)"
++                
++                yOffset += drawText(header, font: .systemFont(ofSize: 10), color: .gray, x: leftMargin, y: yOffset, maxWidth: contentWidth)
++                
++                if !text.isEmpty {
++                    yOffset += drawText(text + mediaDesc, font: .systemFont(ofSize: 12), color: .black, x: leftMargin + 8, y: yOffset, maxWidth: contentWidth - 8)
++                } else if !mediaDesc.isEmpty {
++                    yOffset += drawText(mediaDesc, font: .systemFont(ofSize: 12), color: .systemBlue, x: leftMargin + 8, y: yOffset, maxWidth: contentWidth - 8)
++                }
++                
++                yOffset += 12
++            }
++            
++            yOffset += 20
++        }
++        
++        if let page = currentPage { pdfDocument.insert(page, at: pdfDocument.pageCount) }
++        
++        guard pdfDocument.write(to: fileURL) else {
++            throw ExportError.pdfGenerationFailed("Failed to write PDF file")
++        }
++    }
++    
++    private func escapeHTML(_ string: String) -> String {
++        return string
++            .replacingOccurrences(of: "&", with: "&amp;")
++            .replacingOccurrences(of: "<", with: "&lt;")
++            .replacingOccurrences(of: ">", with: "&gt;")
++            .replacingOccurrences(of: "\"", with: "&quot;")
++            .replacingOccurrences(of: "'", with: "&#39;")
++    }
++}
++
++// Helper to access current account
++final class AyuGramAccountManager {
++    static let shared = AyuGramAccountManager()
++    weak var currentAccount: Account?
++}
