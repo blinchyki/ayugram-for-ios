@@ -93,6 +93,13 @@ jobs:
           git -C source apply --check "$PATCH"
           git -C source apply "$PATCH"
 
+      - name: Port AyuGram Google Translate API to iOS
+        run: |
+          set -euo pipefail
+          PATCH="$GITHUB_WORKSPACE/build-tools/.github/patches/ayu-google-translate.patch"
+          git -C source apply --check "$PATCH"
+          git -C source apply "$PATCH"
+
       - name: Port AyuGram anti-reactions to iOS
         run: |
           set -euo pipefail
@@ -100,10 +107,31 @@ jobs:
           git -C source apply --check "$PATCH"
           git -C source apply "$PATCH"
 
+      - name: Port AyuGram anti-reactions picker to iOS
+        run: |
+          set -euo pipefail
+          PATCH="$GITHUB_WORKSPACE/build-tools/.github/patches/ayu-anti-reactions-picker.patch"
+          git -C source apply --check "$PATCH"
+          git -C source apply "$PATCH"
+
       - name: Port AyuGram backup/restore to iOS
         run: |
           set -euo pipefail
           PATCH="$GITHUB_WORKSPACE/build-tools/.github/patches/ayu-backup-restore-ios.patch"
+          git -C source apply --check "$PATCH"
+          git -C source apply "$PATCH"
+
+      - name: Port AyuGram history backup to iOS
+        run: |
+          set -euo pipefail
+          PATCH="$GITHUB_WORKSPACE/build-tools/.github/patches/ayu-history-backup.patch"
+          git -C source apply --check "$PATCH"
+          git -C source apply "$PATCH"
+
+      - name: Port AyuGram export enhancements to iOS
+        run: |
+          set -euo pipefail
+          PATCH="$GITHUB_WORKSPACE/build-tools/.github/patches/ayu-export-enhancements.patch"
           git -C source apply --check "$PATCH"
           git -C source apply "$PATCH"
 
