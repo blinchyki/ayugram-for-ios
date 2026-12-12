@@ -1,0 +1,282 @@
+diff --git a/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift b/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
+--- a/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
++++ b/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
+@@ -19,6 +19,7 @@
+     case ghost, read, online, typing, recording, uploading, stories
+     case offlineAfterSending, readOnSend, quickToggle
+     case ignoreProtection, screenshots
++    case customFonts, customFontFile, customFontName
+     case history, premium, saveDeleted, saveEdited, saveBots, showSeconds, hideStories, disableSimilarChannels, hidePremiumStatuses
+     case scheduleInGhost, disableAds, disableLinkWarning, disableGreeting, dimDeleted, repeatMessage, confirmStickers, confirmGifs, confirmVoice, confirmVideo, confirmRead
+ }
+@@ -162,6 +163,14 @@
+     entries.append(.footer(id: 439, section: .chats, text: s("Ayu.LocalOnly")))
+ 
+     entries.append(.header(id: 600, section: .appearance, text: s("Ayu.AppearanceSection")))
++    entries.append(.toggle(id: 601, section: .appearance, key: .customFonts, symbol: "textformat.alt", tint: .purple, title: s("Ayu.CustomFonts"), subtitle: s("Ayu.CustomFontsInfo"), value: extra.customFontsEnabled, enabled: true))
++    entries.append(.link(id: 602, section: .appearance, link: .customFontFile, symbol: "doc.badge.plus", tint: .blue, title: s("Ayu.CustomFontFile"), label: extra.customFontFileName ?? s("Ayu.CustomFontFileNotSelected"), value: extra.customFontsEnabled))
++    entries.append(.link(id: 603, section: .appearance, link: .customFontName, symbol: "textformat", tint: .teal, title: s("Ayu.CustomFontName"), label: extra.customFontPostScriptName ?? s("Ayu.CustomFontNameNotSet"), value: extra.customFontsEnabled))
++    entries.append(.footer(id: 604, section: .appearance, text: s("Ayu.CustomFontsFooter")))
++
++    entries.append(.header(id: 610, section: .appearance, text: s("Ayu.ChatAppearanceSection")))
+     entries.append(.toggle(id: 611, section: .appearance, key: .showSeconds, symbol: "clock.fill", tint: .teal, title: s("Ayu.ShowMessageSeconds"), subtitle: nil, value: extra.showMessageSeconds, enabled: true))
+     entries.append(.toggle(id: 612, section: .appearance, key: .hideStories, symbol: "eye.slash.fill", tint: .purple, title: s("Ayu.HideStoryStrip"), subtitle: nil, value: extra.hideStories, enabled: true))
+     entries.append(.toggle(id: 613, section: .appearance, key: .disableSimilarChannels, symbol: "rectangle.stack.badge.minus", tint: .orange, title: s("Ayu.DisableSimilarChannels"), subtitle: nil, value: extra.disableSimilarChannels, enabled: true))
+@@ -245,6 +254,15 @@
+         case .confirmVoice: settings.updateExtra { $0.confirmVoiceMessages = value }
+         case .confirmVideo: settings.updateExtra { $0.confirmVideoMessages = value }
+         case .confirmRead: settings.updateExtra { $0.confirmReadReceipt = value }
++        case .customFonts: settings.updateExtra { $0.customFontsEnabled = value }
++        case .customFontFile: break
++        case .customFontName: break
+         case .saveDeleted: settings.updateExtra { $0.saveDeletedMessages = value }
+         case .saveEdited: settings.updateExtra { $0.saveEditedMessages = value }
+         case .saveBots: settings.updateExtra { $0.saveInBotChats = value }
+@@ -270,6 +288,8 @@
+         case .disableSimilarChannels: return .customFonts
+         case .hidePremiumStatuses: return .customFonts
+         case .showSeconds: return .customFonts
++        case .customFonts: return .customFontFile
++        case .customFontFile: return .customFontName
++        case .customFontName: return .showSeconds
+         case .hideStories: return .disableSimilarChannels
+         case .disableSimilarChannels: return .hidePremiumStatuses
+         case .dimDeleted: return .repeatMessage
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
+--- a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
+@@ -1,3 +1,4 @@
++import Foundation
+ import SGSimpleSettings
+ import TelegramCore
+ 
+@@ -45,6 +46,12 @@
+     @Setting("ayugram.customFonts.enabled", defaultValue: false)
+     static var customFontsEnabled: Bool
+ 
++    @Setting("ayugram.customFonts.fileURL", defaultValue: nil)
++    static var customFontFileURL: URL?
++
++    @Setting("ayugram.customFonts.fileName", defaultValue: nil)
++    static var customFontFileName: String?
++
++    @Setting("ayugram.customFonts.postScriptName", defaultValue: nil)
++    static var customFontPostScriptName: String?
+ 
+     @Setting("ayugram.showMessageSeconds", defaultValue: false)
+     static var showMessageSeconds: Bool
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift
+--- a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift
+@@ -1,3 +1,4 @@
++import Foundation
+ import SGSimpleSettings
+ import TelegramCore
+ 
+@@ -15,6 +16,12 @@
+     var customFontsEnabled: Bool {
+         get { AyuGramSettings.customFontsEnabled }
+         set { AyuGramSettings.customFontsEnabled = newValue }
+     }
+ 
++    var customFontFileURL: URL? {
++        get { AyuGramSettings.customFontFileURL }
++        set { AyuGramSettings.customFontFileURL = newValue }
++    }
++
++    var customFontFileName: String? {
++        get { AyuGramSettings.customFontFileName }
++        set { AyuGramSettings.customFontFileName = newValue }
++    }
++
++    var customFontPostScriptName: String? {
++        get { AyuGramSettings.customFontPostScriptName }
++        set { AyuGramSettings.customFontPostScriptName = newValue }
++    }
++
+     var showMessageSeconds: Bool {
+         get { AyuGramSettings.showMessageSeconds }
+         set { AyuGramSettings.showMessageSeconds = newValue }
+diff --git a/Swiftgram/SGSimpleSettings/Sources/SGSimpleSettings.swift b/Swiftgram/SGSimpleSettings/Sources/SGSimpleSettings.swift
+--- a/Swiftgram/SGSimpleSettings/Sources/SGSimpleSettings.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/SGSimpleSettings.swift
+@@ -1,3 +1,4 @@
++import Foundation
+ import UIKit
+ import SwiftSignalKit
+ import TelegramCore
+@@ -50,6 +51,22 @@
+     private var customFontsEnabled: Bool = false
+     private var customFontFileURL: URL?
+     private var customFontFileName: String?
+     private var customFontPostScriptName: String?
++    
++    var customFontsEnabled: Bool {
++        get { customFontsEnabled }
++        set { 
++            customFontsEnabled = newValue
++            if newValue {
++                loadCustomFont()
++            } else {
++                unloadCustomFont()
++            }
++        }
++    }
++    
++    var customFontFileURL: URL? {
++        get { customFontFileURL }
++        set { 
++            customFontFileURL = newValue
++            customFontFileName = newValue?.lastPathComponent
++            if customFontsEnabled {
++                loadCustomFont()
++            }
++        }
++    }
++    
++    var customFontPostScriptName: String? {
++        get { customFontPostScriptName }
++        set { 
++            customFontPostScriptName = newValue
++            if customFontsEnabled {
++                loadCustomFont()
++            }
++        }
++    }
++    
++    private func loadCustomFont() {
++        guard let url = customFontFileURL, customFontsEnabled else { return }
++        AyuGramFontManager.shared.loadFont(from: url)
++    }
++    
++    private func unloadCustomFont() {
++        AyuGramFontManager.shared.unloadFont()
++    }
+ 
+     var showMessageSeconds: Bool = false
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramFontManager.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramFontManager.swift
+--- /dev/null
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramFontManager.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramFontManager.swift
+@@ -0,0 +1,120 @@
++import Foundation
++import CoreText
++import UIKit
++import SwiftSignalKit
++
++final class AyuGramFontManager {
++    static let shared = AyuGramFontManager()
++    
++    private var registeredFontDescriptor: CTFontDescriptor?
++    private let queue = DispatchQueue(label: "com.ayugram.fontmanager")
++    
++    var customFont: UIFont? {
++        queue.sync {
+            guard let descriptor = registeredFontDescriptor else { return nil }
+            return UIFont(descriptor: descriptor, size: 0)
+        }
+    }
+    
++    func loadFont(from url: URL) {
++        queue.async {
++            guard url.startAccessingSecurityScopedResource() else {
++                print("AyuGramFontManager: Failed to access security scoped resource")
++                return
++            }
++            defer { url.stopAccessingSecurityScopedResource() }
++            
++            guard let provider = CGDataProvider(url: url as CFURL),
++                  let font = CGFont(provider) else {
++                print("AyuGramFontManager: Failed to create CGFont from \(url)")
++                return
++            }
++            
++            var error: Unmanaged<CFError>?
++            if !CTFontManagerRegisterGraphicsFont(font, &error) {
++                if let error = error?.takeRetainedValue() {
++                    print("AyuGramFontManager: Failed to register font: \(error)")
++                }
++                return
++            }
++            
++            let postScriptName = font.postScriptName as String? ?? ""
++            let descriptor = CTFontDescriptorCreateWithNameAndSize(postScriptName as CFString, 0)
++            
++            self.queue.async(flags: .barrier) {
++                self.registeredFontDescriptor = descriptor
++                AyuGramSettings.shared.customFontPostScriptName = postScriptName
++            }
++            
++            DispatchQueue.main.async {
++                NotificationCenter.default.post(name: .ayuGramCustomFontDidChange, object: nil)
++            }
++        }
++    }
++    
++    func unloadFont() {
++        queue.async(flags: .barrier) {
++            if let descriptor = self.registeredFontDescriptor,
++               let fontName = CTFontDescriptorCopyAttribute(descriptor, kCTFontNameAttribute) as? String {
++                var error: Unmanaged<CFError>?
++                CTFontManagerUnregisterGraphicsFont(CTFontCreateWithFontDescriptor(descriptor, 0, nil), &error)
++            }
++            self.registeredFontDescriptor = nil
++        }
++        
++        DispatchQueue.main.async {
++            NotificationCenter.default.post(name: .ayuGramCustomFontDidChange, object: nil)
++        }
++    }
++}
++
++extension Notification.Name {
++    static let ayuGramCustomFontDidChange = Notification.Name("AyuGramCustomFontDidChange")
++}
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageBubble/Sources/ChatMessageBubbleContentNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageBubble/Sources/ChatMessageBubbleContentNode.swift
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageBubble/Sources/ChatMessageBubbleContentNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageBubble/Sources/ChatMessageBubbleContentNode.swift
+@@ -1,3 +1,4 @@
++import SGSimpleSettings
+ import UIKit
+ import Display
+ import ComponentFlow
+@@ -200,6 +201,12 @@
+         }
+     }
+ 
++    override func didLoad() {
++        super.didLoad()
++        NotificationCenter.default.addObserver(self, selector: #selector(fontDidChange), name: .ayuGramCustomFontDidChange, object: nil)
++    }
++    
++    deinit {
++        NotificationCenter.default.removeObserver(self)
++    }
++    
++    @objc private func fontDidChange() {
++        self.setNeedsLayout()
++    }
++
+     private func updateTextNodeFont() {
+         guard let textNode = self.textNode else { return }
+         if AyuGramSettings.shared.customFontsEnabled, let customFont = AyuGramFontManager.shared.customFont {
+             textNode.font = customFont.withSize(textNode.font.pointSize)
+         }
+     }
+diff --git a/Swiftgram/SGStrings/Strings/en.lproj/AyuGram.strings b/Swiftgram/SGStrings/Strings/en.lproj/AyuGram.strings
+--- a/Swiftgram/SGStrings/Strings/en.lproj/AyuGram.strings
++++ b/Swiftgram/SGStrings/Strings/en.lproj/AyuGram.strings
+@@ -1,3 +1,13 @@
++"Ayu.AppearanceSection" = "Appearance";
++"Ayu.ChatAppearanceSection" = "Chat Appearance";
++"Ayu.CustomFonts" = "Custom Fonts";
++"Ayu.CustomFontsInfo" = "Use a custom font throughout the app. Supports .ttf and .otf files.";
++"Ayu.CustomFontsFooter" = "Select a font file from Files app, then enter its PostScript name (found in Font Book).";
++"Ayu.CustomFontFile" = "Font File";
++"Ayu.CustomFontFileNotSelected" = "Not selected";
++"Ayu.CustomFontName" = "Font Name (PostScript)";
++"Ayu.CustomFontNameNotSet" = "Not set";
++
+ "Ayu.ContentFooter" = "These features are ported from AyuGram Android.";
+ "Ayu.ChatsSection" = "Chats";
+ "Ayu.HideStoryStrip" = "Hide Stories Bar";
