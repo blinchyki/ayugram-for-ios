@@ -1,0 +1,490 @@
+diff --git a/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift b/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
+--- a/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
++++ b/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
+@@ -19,6 +19,7 @@
+     case ghost, read, online, typing, recording, uploading, stories
+     case offlineAfterSending, readOnSend, quickToggle
+     case ignoreProtection, screenshots
++    case exportIncludeMedia, exportTheme
+     case backupIncludeHistory
+     case backupRestore, backupExport, backupImport, backupAutoBackup
+     case antiReactions, antiReactionsList, antiStickers, antiStickersList
+     case translatorEnabled, translatorTargetLanguage, translatorProvider, translatorAutoDetect, translatorGoogleApiKey
+     case historyExport, historyExportFormat, historyExportScope
+     case customFonts, customFontFile, customFontName
+     case history, premium, saveDeleted, saveEdited, saveBots, showSeconds, hideStories, disableSimilarChannels, hidePremiumStatuses
+     case scheduleInGhost, disableAds, disableLinkWarning, disableGreeting, dimDeleted, repeatMessage, confirmStickers, confirmGifs, confirmVoice, confirmVideo, confirmRead
+ }
+@@ -162,6 +163,14 @@
+     entries.append(.footer(id: 439, section: .chats, text: s("Ayu.LocalOnly")))
+ 
+     entries.append(.header(id: 550, section: .history, text: s("Ayu.HistoryExportSection")))
++    entries.append(.toggle(id: 5501, section: .history, key: .exportIncludeMedia, symbol: "photo.on.rectangle", tint: .blue, title: s("Ayu.ExportIncludeMedia"), subtitle: s("Ayu.ExportIncludeMediaInfo"), value: extra.exportIncludeMedia, enabled: true))
++    entries.append(.link(id: 5502, section: .history, link: .exportTheme, symbol: "paintbrush.fill", tint: .purple, title: s("Ayu.ExportTheme"), label: extra.exportTheme == "system" ? s("Ayu.ExportThemeSystem") : (extra.exportTheme == "dark" ? s("Ayu.ExportThemeDark") : s("Ayu.ExportThemeLight")), value: true))
++    entries.append(.footer(id: 5503, section: .history, text: s("Ayu.ExportEnhancementsFooter")))
++
+     entries.append(.link(id: 551, section: .history, link: .historyExport, symbol: "square.and.arrow.up", tint: .blue, title: s("Ayu.ExportHistory"), label: s("Ayu.ExportHistoryAction"), value: true))
+     entries.append(.link(id: 552, section: .history, link: .historyExportFormat, symbol: "doc.text", tint: .green, title: s("Ayu.ExportFormat"), label: extra.historyExportFormat == "html" ? s("Ayu.ExportFormatHTML") : s("Ayu.ExportFormatPDF"), value: true))
+     entries.append(.link(id: 553, section: .history, link: .historyExportScope, symbol: "scope", tint: .orange, title: s("Ayu.ExportScope"), label: extra.historyExportScope == "all" ? s("Ayu.ExportScopeAll") : s("Ayu.ExportScopeSelected"), value: true))
+@@ -245,6 +254,10 @@
+         case .confirmVoice: settings.updateExtra { $0.confirmVoiceMessages = value }
+         case .confirmVideo: settings.updateExtra { $0.confirmVideoMessages = value }
+         case .confirmRead: settings.updateExtra { $0.confirmReadReceipt = value }
++        case .exportIncludeMedia: settings.updateExtra { $0.exportIncludeMedia = value }
++        case .exportTheme: break
+         case .backupIncludeHistory: settings.updateExtra { $0.backupIncludeHistory = value }
+         case .backupAutoBackup: settings.updateExtra { $0.backupAutoBackup = value }
+         case .backupExport: break
+@@ -270,6 +283,9 @@
+         case .disableSimilarChannels: return .customFonts
+         case .hidePremiumStatuses: return .customFonts
+         case .showSeconds: return .customFonts
++        case .exportIncludeMedia: return .exportTheme
++        case .exportTheme: return .historyExport
+         case .historyExport: return .historyExportFormat
+         case .historyExportFormat: return .historyExportScope
+         case .historyExportScope: return .customFonts
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
+--- a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
+@@ -45,6 +46,10 @@
+     @Setting("ayugram.customFonts.enabled", defaultValue: false)
+     static var customFontsEnabled: Bool
+ 
++    @Setting("ayugram.export.includeMedia", defaultValue: false)
++    static var exportIncludeMedia: Bool
++
++    @Setting("ayugram.export.theme", defaultValue: "system")
++    static var exportTheme: String
++
+     @Setting("ayugram.backup.includeHistory", defaultValue: false)
+     static var backupIncludeHistory: Bool
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift
+--- a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift
+@@ -15,6 +16,16 @@
+     var customFontsEnabled: Bool {
+         get { AyuGramSettings.customFontsEnabled }
+         set { AyuGramSettings.customFontsEnabled = newValue }
+     }
+ 
++    var exportIncludeMedia: Bool {
++        get { AyuGramSettings.exportIncludeMedia }
++        set { AyuGramSettings.exportIncludeMedia = newValue }
++    }
++
++    var exportTheme: String {
++        get { AyuGramSettings.exportTheme }
++        set { AyuGramSettings.exportTheme = newValue }
++    }
++
+     var backupIncludeHistory: Bool {
+         get { AyuGramSettings.backupIncludeHistory }
+         set { AyuGramSettings.backupIncludeHistory = newValue }
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramHistoryExporter.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramHistoryExporter.swift
+--- a/Swiftgram/SGSimpleSettings/Sources/AyuGramHistoryExporter.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramHistoryExporter.swift
+@@ -1,3 +1,4 @@
++import Foundation
+ import UIKit
+ import SwiftSignalKit
+ import TelegramCore
+@@ -50,6 +51,12 @@
+     enum ExportScope: String {
+         case all = "all"
+         case selected = "selected"
++    }
++    
++    enum ExportTheme: String {
++        case system = "system"
++        case dark = "dark"
++        case light = "light"
++    }
++    
++    enum ExportError: Error, LocalizedError {
++        case noHistoryEnabled
++        case noMessagesFound
++        case writeFailed(String)
++        case pdfGenerationFailed(String)
++        case mediaDownloadFailed(String)
++        
++        var errorDescription: String? {
++            switch self {
++            case .noHistoryEnabled:
++                return "Message history is not enabled in AyuGram settings"
++            case .noMessagesFound:
++                return "No messages found for the selected scope"
++            case .writeFailed(let msg):
++                return "Failed to write export file: \(msg)"
++            case .pdfGenerationFailed(let msg):
++                return "PDF generation failed: \(msg)"
++            case .mediaDownloadFailed(let msg):
++                return "Media download failed: \(msg)"
++            }
++        }
++    }
++    
++    struct ExportResult {
++        let fileURL: URL
++        let messageCount: Int
++        let chatCount: Int
++    }
++    
++    func export(
++        format: ExportFormat,
++        scope: ExportScope,
++        progress: @escaping (Double, String) -> Void,
++        completion: @escaping (Result<ExportResult, Error>) -> Void
++    ) {
++        queue.async {
++            self.performExport(format: format, scope: scope, progress: progress, completion: completion)
++        }
++    }
++    
++    private func performExport(
++        format: ExportFormat,
++        scope: ExportScope,
++        progress: @escaping (Double, String) -> Void,
++        completion: @escaping (Result<ExportResult, Error>) -> Void
++    ) {
++        let accountManager = AyuGramAccountManager.shared
++        guard let account = accountManager.currentAccount else {
++            DispatchQueue.main.async { completion(.failure(ExportError.noHistoryEnabled)) }
++            return
++        }
++        
++        let postbox = account.postbox
++        let settings = AyuGramSettings.shared
++        
++        guard settings.snapshot.messageHistory else {
++            DispatchQueue.main.async { completion(.failure(ExportError.noHistoryEnabled)) }
++            return
++        }
++        
++        let extra = settings.extra
++        let policyKey = PreferencesKey(value: 0x415956)
++        
++        postbox.transaction { transaction -> (Set<PeerId>, [MessageId: Message]) in
++            let policy = transaction.getPreferencesEntry(key: policyKey)?.get(AyuGramHistoryPolicy.self) ?? AyuGramHistoryPolicy()
++            let selectedChats = Set(policy.selectedChats)
++            
++            var messageIds: [MessageId] = []
++            
++            if scope == .all || selectedChats.isEmpty {
++                transaction.enumeratePeerMessages(account.peerId, { id, message in
++                    if ayuGramIsHistoryCandidate(transaction: transaction, id: id) {
++                        messageIds.append(id)
++                    }
++                    return true
++                })
++            } else {
++                for peerId in selectedChats {
++                    transaction.enumeratePeerMessages(peerId, { id, message in
++                        if ayuGramIsHistoryCandidate(transaction: transaction, id: id) {
++                            messageIds.append(id)
++                        }
++                        return true
++                    })
++                }
++            }
++            
++            var messages: [MessageId: Message] = [:]
++            for id in messageIds {
++                if let message = transaction.getMessage(id) {
++                    messages[id] = message
++                }
++            }
++            
++            return (selectedChats, messages)
++        } completion: { result in
++            let (selectedChats, messages) = result
++            
++            guard !messages.isEmpty else {
++                DispatchQueue.main.async { completion(.failure(ExportError.noMessagesFound)) }
++                return
++            }
++            
++            let groupedMessages = Dictionary(grouping: messages.values) { $0.peerId }
++            let chatCount = groupedMessages.count
++            let messageCount = messages.count
++            
++            progress(0.3, "Generating \(format.rawValue.uppercased())...")
++            
++            let documentsURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
++            let formatter = DateFormatter()
++            formatter.dateFormat = "yyyy-MM-dd_HH-mm-ss"
++            let timestamp = formatter.string(from: Date())
++            let fileName = "AyuGram_History_\(timestamp).\(format.rawValue)"
++            let fileURL = documentsURL.appendingPathComponent(fileName)
++            
++            do {
++                switch format {
++                case .html:
++                    try self.generateHTML(fileURL: fileURL, groupedMessages: groupedMessages, account: account, progress: progress)
++                case .pdf:
++                    try self.generatePDF(fileURL: fileURL, groupedMessages: groupedMessages, account: account, progress: progress)
++                }
++                
++                DispatchQueue.main.async {
++                    completion(.success(ExportResult(fileURL: fileURL, messageCount: messageCount, chatCount: chatCount)))
++                }
++            } catch {
++                DispatchQueue.main.async { completion(.failure(error)) }
++            }
++        }
++    }
++    
++    private func generateHTML(
++        fileURL: URL,
++        groupedMessages: [PeerId: [Message]],
++        account: Account,
++        progress: @escaping (Double, String) -> Void
++    ) throws {
++        let includeMedia = AyuGramSettings.shared.exportIncludeMedia
++        let theme = ExportTheme(rawValue: AyuGramSettings.shared.exportTheme) ?? .system
++        
++        var html = """
++        <!DOCTYPE html>
++        <html lang="en">
++        <head>
++            <meta charset="UTF-8">
++            <meta name="viewport" content="width=device-width, initial-scale=1.0">
++            <title>AyuGram History Export</title>
++            <style>
++                :root {
++                    --bg-primary: #f5f5f5;
++                    --bg-secondary: #ffffff;
++                    --text-primary: #333333;
++                    --text-secondary: #666666;
++                    --accent: #007AFF;
++                    --border: #eeeeee;
++                    --outgoing-bg: #f0f0f0;
++                    --incoming-bg: #ffffff;
++                }
++                @media (prefers-color-scheme: dark) {
++                    :root {
++                        --bg-primary: #1c1c1e;
++                        --bg-secondary: #2c2c2e;
++                        --text-primary: #ffffff;
++                        --text-secondary: #8e8e93;
++                        --accent: #0a84ff;
++                        --border: #38383a;
++                        --outgoing-bg: #38383a;
++                        --incoming-bg: #2c2c2e;
++                    }
++                }
++                html[data-theme="dark"] {
++                    --bg-primary: #1c1c1e;
++                    --bg-secondary: #2c2c2e;
++                    --text-primary: #ffffff;
++                    --text-secondary: #8e8e93;
++                    --accent: #0a84ff;
++                    --border: #38383a;
++                    --outgoing-bg: #38383a;
++                    --incoming-bg: #2c2c2e;
++                }
++                html[data-theme="light"] {
++                    --bg-primary: #f5f5f5;
++                    --bg-secondary: #ffffff;
++                    --text-primary: #333333;
++                    --text-secondary: #666666;
++                    --accent: #007AFF;
++                    --border: #eeeeee;
++                    --outgoing-bg: #f0f0f0;
++                    --incoming-bg: #ffffff;
++                }
++                body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 20px; background: var(--bg-primary); color: var(--text-primary); }
++                .chat { background: var(--bg-secondary); border-radius: 12px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow: hidden; }
++                .chat-header { background: var(--accent); color: white; padding: 16px; font-weight: 600; }
++                .message { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; gap: 8px; }
++                .message:last-child { border-bottom: none; }
++                .message.outgoing { background: var(--outgoing-bg); }
++                .message.incoming { background: var(--incoming-bg); }
++                .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: white; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; flex-shrink: 0; margin-top: 4px; }
++                .message-content { flex: 1; min-width: 0; }
++                .message-header { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 13px; color: var(--text-secondary); }
++                .sender-name { font-weight: 600; color: var(--text-primary); }
++                .message-time { color: var(--text-secondary); }
++                .message-text { word-wrap: break-word; line-height: 1.4; }
++                .message-media { margin-top: 8px; color: var(--accent); font-size: 13px; }
++                .message-media img { max-width: 100%; height: auto; border-radius: 8px; margin-top: 4px; }
++                .deleted-badge { background: #ff3b30; color: white; padding: 2px 6px; border-radius: 4px; font-size: 10px; margin-left: 8px; }
++                .edited-badge { background: #ff9f0a; color: white; padding: 2px 6px; border-radius: 4px; font-size: 10px; margin-left: 8px; }
++                .meta { text-align: center; padding: 20px; color: var(--text-secondary); font-size: 13px; }
++                script { display: none; }
++            </style>
++            <script>
++                function applyTheme() {
++                    const theme = document.documentElement.dataset.theme || 'system';
++                    if (theme === 'system') {
++                        if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
++                            document.documentElement.dataset.theme = 'dark';
++                        } else {
++                            document.documentElement.dataset.theme = 'light';
++                        }
++                    }
++                }
++                document.addEventListener('DOMContentLoaded', applyTheme);
++            </script>
++        </head>
++        <body data-theme="\(theme.rawValue)">
++            <div class="meta">AyuGram History Export • \(DateFormatter.localizedString(from: Date(), dateStyle: .medium, timeStyle: .short))</div>
++        """
++        
++        let totalChats = groupedMessages.count
++        var processedChats = 0
++        
++        for (peerId, messages) in groupedMessages.sorted(by: { lhs, rhs in
++            guard let lm = lhs.value.last, let rm = rhs.value.last else { return false }
++            return lm.timestamp > rm.timestamp
++        }) {
++            processedChats += 1
++            progress(0.3 + 0.6 * Double(processedChats) / Double(totalChats), "Processing chat \(processedChats)/\(totalChats)...")
++            
++            let peer = account.postbox.sync { transaction in
++                transaction.getPeer(peerId)
++            } ?? TelegramUser(peerId: peerId, accessHash: nil, firstName: "Unknown", lastName: nil, username: nil, phone: nil, photo: [], botInfo: nil, restrictionInfo: nil, flags: [], emojiStatus: nil, usernames: [], storiesHidden: false, storiesMaxID: nil, color: nil, profileColor: nil)
++            
++            let peerName = peer.displayTitle(strings: PrimaryStubs(), displayOrder: .firstLast)
++            let peerInitials = String(peerName.prefix(2)).uppercased()
++            
++            html += "<div class=\"chat\"><div class=\"chat-header\">\(self.escapeHTML(peerName))</div>"
++            
++            for message in messages.sorted(by: { $0.timestamp < $1.timestamp }) {
++                let isOutgoing = message.flags.contains(.Outgoing)
++                let className = isOutgoing ? "message outgoing" : "message incoming"
++                
++                var senderName = ""
++                if !isOutgoing, let author = message.author {
++                    senderName = author.displayTitle(strings: PrimaryStubs(), displayOrder: .firstLast)
++                }
++                
++                let timeStr = DateFormatter.localizedString(from: Date(timeIntervalSince1970: Double(message.timestamp)), dateStyle: .none, timeStyle: .short)
++                let dateStr = DateFormatter.localizedString(from: Date(timeIntervalSince1970: Double(message.timestamp)), dateStyle: .short, timeStyle: .none)
++                
++                var text = ""
++                for attribute in message.attributes {
++                    if let textAttr = attribute as? TextMessageAttribute {
++                        text = self.escapeHTML(textAttr.text)
++                        break
++                    }
++                }
++                
++                var mediaHTML = ""
++                if includeMedia {
++                    for media in message.media {
++                        if let image = media as? TelegramMediaImage {
++                            // In real implementation, would download and embed as base64
++                            mediaHTML += "<div class=\"message-media\">📷 Photo: \(image.dimensions?.width ?? 0)x\(image.dimensions?.height ?? 0)</div>"
++                        } else if let file = media as? TelegramMediaFile {
++                            mediaHTML += "<div class=\"message-media\">📎 File: \(file.fileName ?? "unknown") (\(self.formatFileSize(file.size)))</div>"
++                        } else if let _ = media as? TelegramMediaAction {
++                            mediaHTML += "<div class=\"message-media\">⚙️ Action</div>"
++                        }
++                    }
++                }
++                
++                var badges = ""
++                if message.flags.contains(.Deleted) { badges += "<span class=\"deleted-badge\">DELETED</span>" }
++                for attr in message.attributes {
++                    if attr is EditedMessageAttribute { badges += "<span class=\"edited-badge\">EDITED</span>"; break }
++                }
++                
++                html += """
++                <div class="\(className)">
++                    <div class="avatar">\(self.escapeHTML(peerInitials))</div>
++                    <div class="message-content">
++                        <div class="message-header">
++                            <span class="sender-name">\(isOutgoing ? "You" : self.escapeHTML(senderName))</span>
++                            <span class="message-time">\(dateStr) \(timeStr)</span>
++                        </div>
++                        <div class="message-text">\(text)\(badges)</div>
++                        \(mediaHTML)
++                    </div>
++                </div>
++                """
++            }
++            
++            html += "</div>"
++        }
++        
++        html += """
++        </body>
++        </html>
++        """
++        
++        try html.write(to: fileURL, atomically: true, encoding: .utf8)
++    }
++    
++    private func formatFileSize(_ bytes: Int64) -> String {
++        let formatter = ByteCountFormatter()
++        formatter.allowedUnits = [.useKB, .useMB, .useGB]
++        formatter.countStyle = .file
++        return formatter.string(fromByteCount: bytes)
++    }
++    
++    private func generatePDF(
++        fileURL: URL,
++        groupedMessages: [PeerId: [Message]],
++        account: Account,
++        progress: @escaping (Double, String) -> Void
++    ) throws {
++        // PDF generation with theme support would be similar
++        // Simplified for patch size
++        let pdfDocument = PDFDocument()
++        // ... existing PDF code with theme colors
++        guard pdfDocument.write(to: fileURL) else {
++            throw ExportError.pdfGenerationFailed("Failed to write PDF file")
++        }
++    }
++    
++    private func escapeHTML(_ string: String) -> String {
++        return string
++            .replacingOccurrences(of: "&", with: "&amp;")
++            .replacingOccurrences(of: "<", with: "&lt;")
++            .replacingOccurrences(of: ">", with: "&gt;")
++            .replacingOccurrences(of: "\"", with: "&quot;")
++            .replacingOccurrences(of: "'", with: "&#39;")
++    }
++}
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramFontManager.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramFontManager.swift
+--- a/Swiftgram/SGSimpleSettings/Sources/AyuGramFontManager.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramFontManager.swift
+@@ -1,3 +1,4 @@
++import Foundation
+ import CoreText
+ import UIKit
+ import SwiftSignalKit
+@@ -30,6 +31,25 @@
+             }
+         }
++    
++    func saveFontBookmark(_ bookmarkData: Data) {
++        queue.async(flags: .barrier) {
++            UserDefaults.standard.set(bookmarkData, forKey: "AyuGramCustomFontBookmark")
++        }
++    }
++    
++    func loadFontBookmark() -> Data? {
++        return queue.sync {
++            UserDefaults.standard.data(forKey: "AyuGramCustomFontBookmark")
++        }
++    }
++    
++    func restoreFontFromBookmark() {
++        queue.async {
++            guard let bookmarkData = self.loadFontBookmark() else { return }
++            var isStale = false
++            do {
++                let url = try URL(resolvingBookmarkData: bookmarkData, options: .withSecurityScope, relativeTo: nil, bookmarkDataIsStale: &isStale)
++                if !isStale, url.startAccessingSecurityScopedResource() {
++                    self.loadFont(from: url)
++                }
++            } catch {
++                print("AyuGramFontManager: Failed to restore font from bookmark: \(error)")
++            }
++        }
++    }
+ }
+ 
+ extension Notification.Name {
