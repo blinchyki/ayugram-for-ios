@@ -1,0 +1,362 @@
+diff --git a/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift b/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
+--- a/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
++++ b/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
+@@ -19,6 +19,7 @@
+     case ghost, read, online, typing, recording, uploading, stories
+     case offlineAfterSending, readOnSend, quickToggle
+     case ignoreProtection, screenshots
++    case antiReactions, antiReactionsList, antiStickers, antiStickersList
+     case translatorEnabled, translatorTargetLanguage, translatorProvider, translatorAutoDetect
+     case historyExport, historyExportFormat, historyExportScope
+     case customFonts, customFontFile, customFontName
+     case history, premium, saveDeleted, saveEdited, saveBots, showSeconds, hideStories, disableSimilarChannels, hidePremiumStatuses
+     case scheduleInGhost, disableAds, disableLinkWarning, disableGreeting, dimDeleted, repeatMessage, confirmStickers, confirmGifs, confirmVoice, confirmVideo, confirmRead
+ }
+@@ -162,6 +163,18 @@
+     entries.append(.footer(id: 439, section: .chats, text: s("Ayu.LocalOnly")))
+ 
+     entries.append(.header(id: 450, section: .privacy, text: s("Ayu.AntiReactionsSection")))
++    entries.append(.toggle(id: 451, section: .privacy, key: .antiReactions, symbol: "hand.thumbsdown.fill", tint: .red, title: s("Ayu.AntiReactionsEnabled"), subtitle: s("Ayu.AntiReactionsEnabledInfo"), value: extra.antiReactionsEnabled, enabled: true))
++    entries.append(.link(id: 452, section: .privacy, link: .antiReactionsList, symbol: "list.bullet", tint: .orange, title: s("Ayu.AntiReactionsList"), label: "\(extra.antiReactionsUserIDs.count) \(s("Ayu.Users"))", value: extra.antiReactionsEnabled))
++    entries.append(.toggle(id: 453, section: .privacy, key: .antiStickers, symbol: "face.smiling.inverse", tint: .purple, title: s("Ayu.AntiStickersEnabled"), subtitle: s("Ayu.AntiStickersEnabledInfo"), value: extra.antiStickersEnabled, enabled: true))
++    entries.append(.link(id: 454, section: .privacy, link: .antiStickersList, symbol: "list.bullet", tint: .orange, title: s("Ayu.AntiStickersList"), label: "\(extra.antiStickersUserIDs.count) \(s("Ayu.Users"))", value: extra.antiStickersEnabled))
++    entries.append(.footer(id: 455, section: .privacy, text: s("Ayu.AntiReactionsFooter")))
++
+     entries.append(.header(id: 500, section: .translation, text: s("Ayu.TranslationSection")))
+     entries.append(.toggle(id: 501, section: .translation, key: .translatorEnabled, symbol: "text.bubble.fill", tint: .blue, title: s("Ayu.TranslatorEnabled"), subtitle: s("Ayu.TranslatorEnabledInfo"), value: extra.translatorEnabled, enabled: true))
+     entries.append(.link(id: 502, section: .translation, link: .translatorTargetLanguage, symbol: "globe", tint: .green, title: s("Ayu.TargetLanguage"), label: extra.translatorTargetLanguageDisplayName, value: extra.translatorEnabled))
+@@ -245,6 +258,15 @@
+         case .confirmVoice: settings.updateExtra { $0.confirmVoiceMessages = value }
+         case .confirmVideo: settings.updateExtra { $0.confirmVideoMessages = value }
+         case .confirmRead: settings.updateExtra { $0.confirmReadReceipt = value }
++        case .antiReactions: settings.updateExtra { $0.antiReactionsEnabled = value }
++        case .antiReactionsList: break
++        case .antiStickers: settings.updateExtra { $0.antiStickersEnabled = value }
++        case .antiStickersList: break
+         case .translatorEnabled: settings.updateExtra { $0.translatorEnabled = value }
+         case .translatorTargetLanguage: break
+         case .translatorProvider: break
+@@ -270,6 +292,10 @@
+         case .disableSimilarChannels: return .customFonts
+         case .hidePremiumStatuses: return .customFonts
+         case .showSeconds: return .customFonts
++        case .antiReactions: return .antiReactionsList
++        case .antiReactionsList: return .antiStickers
++        case .antiStickers: return .antiStickersList
++        case .antiStickersList: return .translatorEnabled
+         case .translatorEnabled: return .translatorTargetLanguage
+         case .translatorTargetLanguage: return .translatorProvider
+         case .translatorProvider: return .translatorAutoDetect
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
+--- a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
+@@ -45,6 +46,12 @@
+     @Setting("ayugram.customFonts.enabled", defaultValue: false)
+     static var customFontsEnabled: Bool
+ 
++    @Setting("ayugram.antiReactions.enabled", defaultValue: false)
++    static var antiReactionsEnabled: Bool
++
++    @Setting("ayugram.antiReactions.userIDs", defaultValue: [])
++    static var antiReactionsUserIDs: [Int64]
++
++    @Setting("ayugram.antiStickers.enabled", defaultValue: false)
++    static var antiStickersEnabled: Bool
++
++    @Setting("ayugram.antiStickers.userIDs", defaultValue: [])
++    static var antiStickersUserIDs: [Int64]
+ 
+     @Setting("ayugram.translator.enabled", defaultValue: false)
+     static var translatorEnabled: Bool
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift
+--- a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift
+@@ -15,6 +16,22 @@
+     var customFontsEnabled: Bool {
+         get { AyuGramSettings.customFontsEnabled }
+         set { AyuGramSettings.customFontsEnabled = newValue }
+     }
+ 
++    var antiReactionsEnabled: Bool {
++        get { AyuGramSettings.antiReactionsEnabled }
++        set { AyuGramSettings.antiReactionsEnabled = newValue }
++    }
++
++    var antiReactionsUserIDs: [Int64] {
++        get { AyuGramSettings.antiReactionsUserIDs }
++        set { AyuGramSettings.antiReactionsUserIDs = newValue }
++    }
++
++    var antiStickersEnabled: Bool {
++        get { AyuGramSettings.antiStickersEnabled }
++        set { AyuGramSettings.antiStickersEnabled = newValue }
++    }
++
++    var antiStickersUserIDs: [Int64] {
++        get { AyuGramSettings.antiStickersUserIDs }
++        set { AyuGramSettings.antiStickersUserIDs = newValue }
++    }
++
+     var translatorEnabled: Bool {
+         get { AyuGramSettings.translatorEnabled }
+         set { AyuGramSettings.translatorEnabled = newValue }
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramAntiReactionsManager.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramAntiReactionsManager.swift
+--- /dev/null
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramAntiReactionsManager.swift
+@@ -0,0 +1,280 @@
++import Foundation
++import SwiftSignalKit
++import TelegramCore
++import Postbox
++
++final class AyuGramAntiReactionsManager {
++    static let shared = AyuGramAntiReactionsManager()
++    
++    private let queue = DispatchQueue(label: "com.ayugram.antireactions", qos: .utility)
++    
++    private var cachedReactionUserIDs: Set<Int64> = []
++    private var cachedStickerUserIDs: Set<Int64> = []
++    
++    private init() {
++        refreshCache()
++    }
+    
++    func refreshCache() {
++        queue.async(flags: .barrier) {
++            self.cachedReactionUserIDs = Set(AyuGramSettings.shared.antiReactionsUserIDs)
++            self.cachedStickerUserIDs = Set(AyuGramSettings.shared.antiStickersUserIDs)
++        }
++    }
++    
++    func isReactionBlocked(from peerId: PeerId) -> Bool {
++        guard AyuGramSettings.shared.antiReactionsEnabled else { return false }
++        return queue.sync { cachedReactionUserIDs.contains(peerId.toInt64()) }
++    }
++    
++    func isStickerBlocked(from peerId: PeerId) -> Bool {
++        guard AyuGramSettings.shared.antiStickersEnabled else { return false }
++        return queue.sync { cachedStickerUserIDs.contains(peerId.toInt64()) }
++    }
++    
++    func addReactionBlockedUser(_ peerId: PeerId) {
++        queue.async(flags: .barrier) {
++            var ids = AyuGramSettings.shared.antiReactionsUserIDs
++            let int64 = peerId.toInt64()
++            if !ids.contains(int64) {
++                ids.append(int64)
++                AyuGramSettings.shared.antiReactionsUserIDs = ids
++                self.cachedReactionUserIDs.insert(int64)
++            }
++        }
++    }
++    
++    func removeReactionBlockedUser(_ peerId: PeerId) {
++        queue.async(flags: .barrier) {
++            var ids = AyuGramSettings.shared.antiReactionsUserIDs
++            let int64 = peerId.toInt64()
++            if let index = ids.firstIndex(of: int64) {
++                ids.remove(at: index)
++                AyuGramSettings.shared.antiReactionsUserIDs = ids
++                self.cachedReactionUserIDs.remove(int64)
++            }
++        }
++    }
++    
++    func addStickerBlockedUser(_ peerId: PeerId) {
++        queue.async(flags: .barrier) {
++            var ids = AyuGramSettings.shared.antiStickersUserIDs
++            let int64 = peerId.toInt64()
++            if !ids.contains(int64) {
++                ids.append(int64)
++                AyuGramSettings.shared.antiStickersUserIDs = ids
++                self.cachedStickerUserIDs.insert(int64)
++            }
++        }
++    }
++    
++    func removeStickerBlockedUser(_ peerId: PeerId) {
++        queue.async(flags: .barrier) {
++            var ids = AyuGramSettings.shared.antiStickersUserIDs
++            let int64 = peerId.toInt64()
++            if let index = ids.firstIndex(of: int64) {
++                ids.remove(at: index)
++                AyuGramSettings.shared.antiStickersUserIDs = ids
++                self.cachedStickerUserIDs.remove(int64)
++            }
++        }
++    }
++    
++    func getBlockedReactionUsers() -> [Int64] {
++        return queue.sync { Array(cachedReactionUserIDs) }
++    }
++    
++    func getBlockedStickerUsers() -> [Int64] {
++        return queue.sync { Array(cachedStickerUserIDs) }
++    }
++}
++
++extension PeerId {
++    func toInt64() -> Int64 {
++        return Int64(bitPattern: self.id)
++    }
++}
++
++// MARK: - User Selection Sheet
++import SwiftUI
++
++struct AyuGramAntiReactionsUserPicker: View {
++    let title: String
++    let currentUsers: [Int64]
++    let onAdd: @escaping (PeerId) -> Void
++    let onRemove: @escaping (PeerId) -> Void
++    @Environment(\.dismiss) var dismiss
++    
++    @State private var searchText = ""
++    @State private var recentPeers: [(PeerId, String, String?)] = [] // peerId, name, username
++    @State private var isLoading = true
++    
++    var filteredPeers: [(PeerId, String, String?)] {
++        if searchText.isEmpty {
++            return recentPeers
++        }
++        return recentPeers.filter { _, name, username in
++            name.localizedCaseInsensitiveContains(searchText) ||
++            (username?.localizedCaseInsensitiveContains(searchText) ?? false)
++        }
++    }
++    
++    var body: some View {
++        NavigationStack {
++            List {
++                Section(header: Text("Blocked Users (\(currentUsers.count))")) {
++                    ForEach(currentUsers, id: \.self) { userId in
++                        HStack {
++                            Text("User ID: \(userId)")
++                            Spacer()
++                            Button("Unblock") {
++                                onRemove(PeerId(Int(userId)))
++                            }
++                            .foregroundColor(.red)
++                        }
++                    }
++                    .onDelete { indexSet in
++                        for index in indexSet {
++                            onRemove(PeerId(Int(currentUsers[index])))
++                        }
++                    }
++                }
++                
++                Section(header: Text("Add from Recent Chats")) {
++                    if isLoading {
++                        ProgressView()
++                    } else {
++                        ForEach(filteredPeers, id: \.0) { peerId, name, username in
++                            Button {
++                                onAdd(peerId)
++                            } label: {
++                                HStack {
++                                    VStack(alignment: .leading) {
++                                        Text(name)
++                                        if let username = username {
++                                            Text("@\(username)").font(.caption).foregroundColor(.secondary)
++                                        }
++                                    }
++                                    Spacer()
++                                    if currentUsers.contains(peerId.toInt64()) {
++                                        Image(systemName: "checkmark.circle.fill")
++                                            .foregroundColor(.blue)
++                                    } else {
++                                        Image(systemName: "plus.circle")
++                                            .foregroundColor(.green)
++                                    }
++                                }
++                            }
++                        }
++                    }
++                }
++            }
++            .searchable(text: $searchText, prompt: "Search contacts")
++            .navigationTitle(title)
++            .navigationBarTitleDisplayMode(.inline)
++            .toolbar {
++                ToolbarItem(placement: .cancellationAction) {
++                    Button("Done") { dismiss() }
++                }
++            }
++            .onAppear {
++                loadRecentPeers()
++            }
++        }
++    }
++    
++    private func loadRecentPeers() {
++        // This would need integration with the account's peer list
++        // Placeholder for actual implementation
++        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
++            self.isLoading = false
++            self.recentPeers = []
++        }
++    }
++}
+diff --git a/Swiftgram/SGProUI/Sources/ChatMessageReactionComponent.swift b/Swiftgram/SGProUI/Sources/ChatMessageReactionComponent.swift
+--- a/Swiftgram/SGProUI/Sources/ChatMessageReactionComponent.swift
++++ b/Swiftgram/SGProUI/Sources/ChatMessageReactionComponent.swift
+@@ -1,3 +1,4 @@
++import SGSimpleSettings
+ import UIKit
+ import Display
+ import ComponentFlow
+@@ -50,6 +51,20 @@
+         }
+     }
+ 
++    private func shouldShowReaction(from peerId: PeerId) -> Bool {
++        guard AyuGramSettings.shared.antiReactionsEnabled else { return true }
++        return !AyuGramAntiReactionsManager.shared.isReactionBlocked(from: peerId)
++    }
++    
++    private func shouldShowSticker(from peerId: PeerId) -> Bool {
++        guard AyuGramSettings.shared.antiStickersEnabled else { return true }
++        return !AyuGramAntiReactionsManager.shared.isStickerBlocked(from: peerId)
++    }
++
+     override func update(node: ChatMessageReactionComponentNode) {
+         guard let component = node.component else { return }
+         let reactions = component.reactions
++        
++        // Filter reactions based on blocked users
++        let filteredReactions = reactions.compactMap { reaction -> MessageReaction? in
++            guard let authorId = reaction.authorId else { return reaction }
++            return shouldShowReaction(from: authorId) ? reaction : nil
++        }
++        
++        // Filter sticker reactions
++        let filteredStickerReactions = filteredReactions.filter { reaction in
++            if let stickerPack = reaction.value.stickerPackReference {
++                // For sticker reactions, check if from blocked user
++                guard let authorId = reaction.authorId else { return true }
++                return shouldShowSticker(from: authorId)
++            }
++            return true
++        }
+         
+-        node.update(reactions: reactions)
++        node.update(reactions: filteredStickerReactions)
+     }
+ }
+diff --git a/Swiftgram/SGStrings/Strings/en.lproj/AyuGram.strings b/Swiftgram/SGStrings/Strings/en.lproj/AyuGram.strings
+--- a/Swiftgram/SGStrings/Strings/en.lproj/AyuGram.strings
++++ b/Swiftgram/SGStrings/Strings/en.lproj/AyuGram.strings
+@@ -1,3 +1,16 @@
++"Ayu.AntiReactionsSection" = "Anti-Reactions & Stickers";
++"Ayu.AntiReactionsEnabled" = "Hide Reactions from Users";
++"Ayu.AntiReactionsEnabledInfo" = "Reactions from blocked users will not appear on your messages";
++"Ayu.AntiReactionsList" = "Blocked Users for Reactions";
++"Ayu.AntiStickersEnabled" = "Hide Sticker Reactions from Users";
++"Ayu.AntiStickersEnabledInfo" = "Sticker reactions from blocked users will not appear";
++"Ayu.AntiStickersList" = "Blocked Users for Stickers";
++"Ayu.AntiReactionsFooter" = "Long-press a reaction in chat to quickly block that user";
++
+ "Ayu.TranslationSection" = "Translation";
+ "Ayu.TranslatorEnabled" = "Message Translator";
+ "Ayu.TranslatorEnabledInfo" = "Long-press messages to translate them";
