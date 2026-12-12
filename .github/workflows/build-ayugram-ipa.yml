@@ -79,6 +79,20 @@ jobs:
           git -C source apply --check "$PATCH"
           git -C source apply "$PATCH"
 
+      - name: Port AyuGram history export to iOS
+        run: |
+          set -euo pipefail
+          PATCH="$GITHUB_WORKSPACE/build-tools/.github/patches/ayu-history-export-ios.patch"
+          git -C source apply --check "$PATCH"
+          git -C source apply "$PATCH"
+
+      - name: Port AyuGram translator to iOS
+        run: |
+          set -euo pipefail
+          PATCH="$GITHUB_WORKSPACE/build-tools/.github/patches/ayu-translator-ios.patch"
+          git -C source apply --check "$PATCH"
+          git -C source apply "$PATCH"
+
       - name: Select pinned Xcode
         run: |
           set -euo pipefail
