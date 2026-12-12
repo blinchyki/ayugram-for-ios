@@ -38,11 +38,11 @@ jobs:
             exit 1
           fi
 
-      - name: Checkout AyuGram iOS source
+      - name: Checkout AyuGram iOS source (pinned commit for patch compatibility)
         uses: actions/checkout@v4
         with:
           repository: mapix3/AyuGram-iOS
-          ref: standard
+          ref: 2c0193cd9d91e7a9a529c26e47f9e6ebf49c06ec
           path: source
           submodules: recursive
           fetch-depth: 1
@@ -62,6 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           cd source
+          shopt -s nullglob
           for patch in ../build-tools/.github/patches/*.patch; do
             echo "Testing $patch"
             if git apply --check "$patch" 2>/dev/null; then
@@ -76,6 +77,7 @@ jobs:
         run: |
           set -euo pipefail
           cd source
+          shopt -s nullglob
           for patch in ../build-tools/.github/patches/*.patch; do
             if [[ "$patch" != *.skip ]]; then
               echo "Applying $patch"
@@ -159,7 +161,7 @@ jobs:
           start = "        # Checks run against the repository's own source before the expensive build.\n"
           end = "        from ayugram_branding import prepare_branding, verify_branding_ipa\n        prepare_branding(source)"
           if source.count(start) != 1 or source.count(end) != 1:
-              raise SystemExit('Pinned AyuGram build driver changed; refusing to patch it.')
+            raise SystemExit('Pinned AyuGram build driver changed; refusing to patch it.')
           begin = source.index(start)
           finish = source.index(end, begin) + len(end)
           path.write_text(source[:begin] + end + source[finish:], encoding='utf-8')
