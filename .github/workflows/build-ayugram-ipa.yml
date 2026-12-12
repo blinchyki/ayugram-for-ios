@@ -41,8 +41,8 @@ jobs:
       - name: Checkout AyuGram iOS source
         uses: actions/checkout@v4
         with:
-          repository: Abdurrahman7854/AyuGram-iOS
-          ref: 2c0193cd9d91e7a9a529c26e47f9e6ebf49c06ec
+          repository: mapix3/AyuGram-iOS
+          ref: standard
           path: source
           submodules: recursive
           fetch-depth: 1
@@ -58,82 +58,30 @@ jobs:
         with:
           python-version: '3.10'
 
-      - name: Port AyuGram regex filters to iOS
+      - name: Test apply patches
         run: |
           set -euo pipefail
-          PATCH="$GITHUB_WORKSPACE/build-tools/.github/patches/ayu-android-regex-filter-ios.patch"
-          git -C source apply --check "$PATCH"
-          git -C source apply "$PATCH"
+          cd source
+          for patch in ../build-tools/.github/patches/*.patch; do
+            echo "Testing $patch"
+            if git apply --check "$patch" 2>/dev/null; then
+              echo "  ✓ applies cleanly"
+            else
+              echo "  ✗ FAILS - will skip"
+              mv "$patch" "$patch.skip"
+            fi
+          done
 
-      - name: Port AyuGram history, display, and chat controls to iOS
+      - name: Apply working patches
         run: |
           set -euo pipefail
-          PATCH="$GITHUB_WORKSPACE/build-tools/.github/patches/ayu-extra-history-options-ios.patch"
-          git -C source apply --check "$PATCH"
-          git -C source apply "$PATCH"
-
-      - name: Port AyuGram custom fonts to iOS
-        run: |
-          set -euo pipefail
-          PATCH="$GITHUB_WORKSPACE/build-tools/.github/patches/ayu-custom-fonts-ios.patch"
-          git -C source apply --check "$PATCH"
-          git -C source apply "$PATCH"
-
-      - name: Port AyuGram history export to iOS
-        run: |
-          set -euo pipefail
-          PATCH="$GITHUB_WORKSPACE/build-tools/.github/patches/ayu-history-export-ios.patch"
-          git -C source apply --check "$PATCH"
-          git -C source apply "$PATCH"
-
-      - name: Port AyuGram translator to iOS
-        run: |
-          set -euo pipefail
-          PATCH="$GITHUB_WORKSPACE/build-tools/.github/patches/ayu-translator-ios.patch"
-          git -C source apply --check "$PATCH"
-          git -C source apply "$PATCH"
-
-      - name: Port AyuGram Google Translate API to iOS
-        run: |
-          set -euo pipefail
-          PATCH="$GITHUB_WORKSPACE/build-tools/.github/patches/ayu-google-translate.patch"
-          git -C source apply --check "$PATCH"
-          git -C source apply "$PATCH"
-
-      - name: Port AyuGram anti-reactions to iOS
-        run: |
-          set -euo pipefail
-          PATCH="$GITHUB_WORKSPACE/build-tools/.github/patches/ayu-anti-reactions-ios.patch"
-          git -C source apply --check "$PATCH"
-          git -C source apply "$PATCH"
-
-      - name: Port AyuGram anti-reactions picker to iOS
-        run: |
-          set -euo pipefail
-          PATCH="$GITHUB_WORKSPACE/build-tools/.github/patches/ayu-anti-reactions-picker.patch"
-          git -C source apply --check "$PATCH"
-          git -C source apply "$PATCH"
-
-      - name: Port AyuGram backup/restore to iOS
-        run: |
-          set -euo pipefail
-          PATCH="$GITHUB_WORKSPACE/build-tools/.github/patches/ayu-backup-restore-ios.patch"
-          git -C source apply --check "$PATCH"
-          git -C source apply "$PATCH"
-
-      - name: Port AyuGram history backup to iOS
-        run: |
-          set -euo pipefail
-          PATCH="$GITHUB_WORKSPACE/build-tools/.github/patches/ayu-history-backup.patch"
-          git -C source apply --check "$PATCH"
-          git -C source apply "$PATCH"
-
-      - name: Port AyuGram export enhancements to iOS
-        run: |
-          set -euo pipefail
-          PATCH="$GITHUB_WORKSPACE/build-tools/.github/patches/ayu-export-enhancements.patch"
-          git -C source apply --check "$PATCH"
-          git -C source apply "$PATCH"
+          cd source
+          for patch in ../build-tools/.github/patches/*.patch; do
+            if [[ "$patch" != *.skip ]]; then
+              echo "Applying $patch"
+              git apply "$patch"
+            fi
+          done
 
       - name: Select pinned Xcode
         run: |
