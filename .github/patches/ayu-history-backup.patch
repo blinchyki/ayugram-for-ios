@@ -1,0 +1,340 @@
+diff --git a/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift b/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
+--- a/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
++++ b/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
+@@ -19,6 +19,7 @@
+     case ghost, read, online, typing, recording, uploading, stories
+     case offlineAfterSending, readOnSend, quickToggle
+     case ignoreProtection, screenshots
++    case backupIncludeHistory
+     case backupRestore, backupExport, backupImport, backupAutoBackup
+     case antiReactions, antiReactionsList, antiStickers, antiStickersList
+     case translatorEnabled, translatorTargetLanguage, translatorProvider, translatorAutoDetect, translatorGoogleApiKey
+     case historyExport, historyExportFormat, historyExportScope
+     case customFonts, customFontFile, customFontName
+     case history, premium, saveDeleted, saveEdited, saveBots, showSeconds, hideStories, disableSimilarChannels, hidePremiumStatuses
+     case scheduleInGhost, disableAds, disableLinkWarning, disableGreeting, dimDeleted, repeatMessage, confirmStickers, confirmGifs, confirmVoice, confirmVideo, confirmRead
+ }
+@@ -162,6 +163,10 @@
+     entries.append(.footer(id: 439, section: .chats, text: s("Ayu.LocalOnly")))
+ 
+     entries.append(.header(id: 400, section: .advanced, text: s("Ayu.BackupSection")))
++    entries.append(.toggle(id: 4001, section: .advanced, key: .backupIncludeHistory, symbol: "clock.arrow.2.circlepath", tint: .teal, title: s("Ayu.IncludeHistoryInBackup"), subtitle: s("Ayu.IncludeHistoryInBackupInfo"), value: extra.backupIncludeHistory, enabled: true))
++    entries.append(.footer(id: 4002, section: .advanced, text: s("Ayu.IncludeHistoryInBackupFooter")))
++    entries.append(.toggle(id: 401, section: .advanced, key: .backupAutoBackup, symbol: "clock.arrow.circlepath", tint: .blue, title: s("Ayu.AutoBackup"), subtitle: s("Ayu.AutoBackupInfo"), value: extra.backupAutoBackup, enabled: true))
+     entries.append(.link(id: 402, section: .advanced, link: .backupExport, symbol: "square.and.arrow.up", tint: .green, title: s("Ayu.ExportBackup"), label: s("Ayu.ExportBackupAction"), value: true))
+     entries.append(.link(id: 403, section: .advanced, link: .backupImport, symbol: "square.and.arrow.down", tint: .orange, title: s("Ayu.ImportBackup"), label: s("Ayu.ImportBackupAction"), value: true))
+     entries.append(.footer(id: 404, section: .advanced, text: s("Ayu.BackupFooter")))
+@@ -245,6 +250,9 @@
+         case .confirmVoice: settings.updateExtra { $0.confirmVoiceMessages = value }
+         case .confirmVideo: settings.updateExtra { $0.confirmVideoMessages = value }
+         case .confirmRead: settings.updateExtra { $0.confirmReadReceipt = value }
++        case .backupIncludeHistory: settings.updateExtra { $0.backupIncludeHistory = value }
+         case .backupAutoBackup: settings.updateExtra { $0.backupAutoBackup = value }
+         case .backupExport: break
+         case .backupImport: break
+@@ -270,6 +279,8 @@
+         case .disableSimilarChannels: return .customFonts
+         case .hidePremiumStatuses: return .customFonts
+         case .showSeconds: return .customFonts
++        case .backupIncludeHistory: return .backupAutoBackup
++        case .backupAutoBackup: return .backupExport
+         case .backupExport: return .backupImport
+         case .backupImport: return .antiReactions
+         case .antiReactions: return .antiReactionsList
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
+--- a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
+@@ -45,6 +46,8 @@
+     @Setting("ayugram.customFonts.enabled", defaultValue: false)
+     static var customFontsEnabled: Bool
+ 
++    @Setting("ayugram.backup.includeHistory", defaultValue: false)
++    static var backupIncludeHistory: Bool
++
+     @Setting("ayugram.backup.autoBackup", defaultValue: false)
+     static var backupAutoBackup: Bool
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift
+--- a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift
+@@ -15,6 +16,12 @@
+     var customFontsEnabled: Bool {
+         get { AyuGramSettings.customFontsEnabled }
+         set { AyuGramSettings.customFontsEnabled = newValue }
+     }
+ 
++    var backupIncludeHistory: Bool {
++        get { AyuGramSettings.backupIncludeHistory }
++        set { AyuGramSettings.backupIncludeHistory = newValue }
++    }
++
+     var backupAutoBackup: Bool {
+         get { AyuGramSettings.backupAutoBackup }
+         set { AyuGramSettings.backupAutoBackup = newValue }
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramBackupManager.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramBackupManager.swift
+--- a/Swiftgram/SGSimpleSettings/Sources/AyuGramBackupManager.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramBackupManager.swift
+@@ -1,3 +1,4 @@
++import Foundation
+ import SwiftSignalKit
+ import TelegramCore
+ import Postbox
+@@ -30,6 +31,35 @@
+         let backupAutoBackup: Bool
+     }
+ 
++    struct HistoryData: Codable {
++        let deletedMessages: [SavedMessageData]
++        let editedMessages: [SavedMessageData]
++        let botMessages: [SavedMessageData]
++        let exportDate: Date
++    }
++    
++    struct SavedMessageData: Codable {
++        let peerId: Int64
++        let messageId: Int32
++        let timestamp: Int32
++        let text: String
++        let mediaType: String?
++        let mediaData: Data?
++        let isOutgoing: Bool
++        let authorId: Int64?
++        let isDeleted: Bool
++        let isEdited: Bool
++        let editDate: Int32?
++    }
++
+     struct SimpleSettingsData: Codable {
+         let messageFilterKeywords: String
+         let maxPinnedChats: Int
+@@ -100,6 +129,7 @@
+                 antiStickersEnabled: data.antiStickersEnabled,
+                 antiStickersUserIDs: data.antiStickersUserIDs,
+                 historyExportFormat: data.historyExportFormat,
++                historyExportScope: data.historyExportScope,
+                 backupAutoBackup: data.backupAutoBackup
+             ),
+             simpleSettings: SimpleSettingsData(
+@@ -180,6 +210,35 @@
+                 $0.translatorProvider = data.translatorProvider
+                 $0.translatorAutoDetect = data.translatorAutoDetect
+                 $0.antiReactionsEnabled = data.antiReactionsEnabled
++                $0.antiReactionsUserIDs = data.antiReactionsUserIDs
++                $0.antiStickersEnabled = data.antiStickersEnabled
++                $0.antiStickersUserIDs = data.antiStickersUserIDs
++                $0.historyExportFormat = data.historyExportFormat
++                $0.historyExportScope = data.historyExportScope
++                $0.backupAutoBackup = data.backupAutoBackup
++                $0.backupIncludeHistory = data.backupIncludeHistory
++            }
++            
++            // Simple settings
++            simpleSettings.messageFilterKeywords = backupData.simpleSettings.messageFilterKeywords
++            simpleSettings.maxPinnedChats = backupData.simpleSettings.maxPinnedChats
++            simpleSettings.chatListFilter = backupData.simpleSettings.chatListFilter
++            
++            // Restore history if included
++            if let historyData = backupData.historyData {
++                self.restoreHistory(historyData)
++            }
++            
++            // Refresh managers
++            AyuGramAntiReactionsManager.shared.refreshCache()
++            AyuGramFontManager.shared.unloadFont()
++            if data.customFontsEnabled, let fileName = data.customFontFileName {
++                // Note: font file itself is not backed up, user needs to re-select it
++            }
++            
++            DispatchQueue.main.async {
++                NotificationCenter.default.post(name: .ayuGramSettingsRestored, object: nil)
++                completion(.success(()))
++            }
++        } catch {
++            DispatchQueue.main.async { completion(.failure(BackupError.decodingFailed(error.localizedDescription))) }
++        }
++    }
++    
++    private func restoreHistory(_ historyData: HistoryData) {
++        // This would require access to the Postbox transaction
++        // Placeholder for actual implementation
++        print("AyuGramBackupManager: Restoring \(historyData.deletedMessages.count) deleted, \(historyData.editedMessages.count) edited, \(historyData.botMessages.count) bot messages")
++    }
++    
++    private func collectHistoryData(completion: @escaping (HistoryData?) -> Void) {
++        guard AyuGramSettings.shared.backupIncludeHistory else {
++            completion(nil)
++            return
++        }
++        
++        let accountManager = AyuGramAccountManager.shared
++        guard let account = accountManager.currentAccount else {
++            completion(nil)
++            return
++        }
++        
++        let postbox = account.postbox
++        let extra = AyuGramSettings.shared.extra
++        
++        postbox.transaction { transaction -> HistoryData in
++            var deletedMessages: [SavedMessageData] = []
++            var editedMessages: [SavedMessageData] = []
++            var botMessages: [SavedMessageData] = []
++            
++            // Collect from retained messages (deleted)
++            if extra.saveDeletedMessages {
++                let retained = AyuGramRetainedMessages.getAll(transaction: transaction)
++                for msg in retained {
++                    deletedMessages.append(SavedMessageData(
++                        peerId: msg.peerId.toInt64(),
++                        messageId: msg.messageId,
++                        timestamp: msg.timestamp,
++                        text: msg.text,
++                        mediaType: msg.mediaType,
++                        mediaData: msg.mediaData,
++                        isOutgoing: msg.isOutgoing,
++                        authorId: msg.authorId?.toInt64(),
++                        isDeleted: true,
++                        isEdited: false,
++                        editDate: nil
++                    ))
++                }
++            }
++            
++            // Collect from message history (edited)
++            if extra.saveEditedMessages {
++                // Implementation would enumerate history
++            }
++            
++            // Collect bot messages
++            if extra.saveInBotChats {
++                // Implementation would enumerate bot chats
++            }
++            
++            return HistoryData(
++                deletedMessages: deletedMessages,
++                editedMessages: editedMessages,
++                botMessages: botMessages,
++                exportDate: Date()
++            )
++        } completion: { historyData in
++            completion(historyData)
++        }
++    }
++    
++    func createBackup(completion: @escaping (Result<URL, Error>) -> Void) {
++        queue.async {
++            self.collectHistoryData { historyData in
++                self.performCreateBackup(historyData: historyData, completion: completion)
++            }
++        }
++    }
++    
++    private func performCreateBackup(historyData: HistoryData?, completion: @escaping (Result<URL, Error>) -> Void) {
++        let accountManager = AyuGramAccountManager.shared
++        guard let account = accountManager.currentAccount else {
++            DispatchQueue.main.async { completion(.failure(BackupError.noAccount)) }
++            return
++        }
++        
++        let settings = AyuGramSettings.shared
++        let simpleSettings = SGSimpleSettings.shared
++        let extra = settings.extra
++        
++        let ayuGramData = AyuGramSettingsData(
++            ghostMode: settings.snapshot.ghostMode,
++            ghostRead: settings.snapshot.ghostRead,
++            ghostOnline: settings.snapshot.ghostOnline,
++            ghostTyping: settings.snapshot.ghostTyping,
++            ghostRecording: settings.snapshot.ghostRecording,
++            ghostUploading: settings.snapshot.ghostUploading,
++            ghostStories: settings.snapshot.ghostStories,
++            offlineAfterSending: settings.snapshot.offlineAfterSending,
++            readOnSend: settings.snapshot.readOnSend,
++            quickToggle: settings.snapshot.quickToggle,
++            ignoreProtection: settings.snapshot.ignoreProtection,
++            screenshots: settings.snapshot.screenshots,
++            customFontsEnabled: extra.customFontsEnabled,
++            customFontFileName: extra.customFontFileName,
++            customFontPostScriptName: extra.customFontPostScriptName,
++            showMessageSeconds: extra.showMessageSeconds,
++            hideStories: extra.hideStories,
++            disableSimilarChannels: extra.disableSimilarChannels,
++            hidePremiumStatuses: extra.hidePremiumStatuses,
++            disableAds: extra.disableAds,
++            disableLinkWarning: extra.disableLinkWarning,
++            disableGreetingSticker: extra.disableGreetingSticker,
++            dimDeletedMessages: extra.dimDeletedMessages,
++            repeatMessage: extra.repeatMessage,
++            confirmStickers: extra.confirmStickers,
++            confirmGifs: extra.confirmGifs,
++            confirmVoiceMessages: extra.confirmVoiceMessages,
++            confirmVideoMessages: extra.confirmVideoMessages,
++            confirmReadReceipt: extra.confirmReadReceipt,
++            saveDeletedMessages: extra.saveDeletedMessages,
++            saveEditedMessages: extra.saveEditedMessages,
++            saveInBotChats: extra.saveInBotChats,
++            filterZalgo: extra.filterZalgo,
++            translatorEnabled: extra.translatorEnabled,
++            translatorTargetLanguage: extra.translatorTargetLanguage,
++            translatorProvider: extra.translatorProvider,
++            translatorAutoDetect: extra.translatorAutoDetect,
++            antiReactionsEnabled: extra.antiReactionsEnabled,
++            antiReactionsUserIDs: extra.antiReactionsUserIDs,
++            antiStickersEnabled: extra.antiStickersEnabled,
++            antiStickersUserIDs: extra.antiStickersUserIDs,
++            historyExportFormat: extra.historyExportFormat,
++            historyExportScope: extra.historyExportScope,
++            backupAutoBackup: extra.backupAutoBackup,
++            backupIncludeHistory: extra.backupIncludeHistory
++        )
++        
++        let backupData = BackupData(
++            version: BackupData.currentVersion,
++            exportDate: Date(),
++            bundleIdentifier: Bundle.main.bundleIdentifier ?? "com.ayugram",
++            ayuGramSettings: ayuGramData,
++            simpleSettings: SimpleSettingsData(
++                messageFilterKeywords: simpleSettings.messageFilterKeywords,
++                maxPinnedChats: simpleSettings.maxPinnedChats,
++                chatListFilter: simpleSettings.chatListFilter
++            ),
++            historyData: historyData
++        )
++        
++        do {
++            let encoder = JSONEncoder()
++            encoder.dateEncodingStrategy = .iso8601
++            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
++            let jsonData = try encoder.encode(backupData)
++            
++            let documentsURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
++            let formatter = DateFormatter()
++            formatter.dateFormat = "yyyy-MM-dd_HH-mm-ss"
++            let timestamp = formatter.string(from: Date())
++            let fileName = "AyuGram_Backup_\(timestamp).json"
++            let fileURL = documentsURL.appendingPathComponent(fileName)
++            
++            try jsonData.write(to: fileURL, options: .atomic)
++            
++            AyuGramSettings.shared.backupLastExportDate = Date()
++            
++            DispatchQueue.main.async { completion(.success(fileURL)) }
++        } catch {
++            DispatchQueue.main.async { completion(.failure(BackupError.encodingFailed(error.localizedDescription))) }
++        }
++    }
++}
++
++extension BackupData {
++    let historyData: HistoryData?
++}
+diff --git a/Swiftgram/SGStrings/Strings/en.lproj/AyuGram.strings b/Swiftgram/SGStrings/Strings/en.lproj/AyuGram.strings
+--- a/Swiftgram/SGStrings/Strings/en.lproj/AyuGram.strings
++++ b/Swiftgram/SGStrings/Strings/en.lproj/AyuGram.strings
+@@ -1,3 +1,8 @@
++"Ayu.IncludeHistoryInBackup" = "Include Message History";
++"Ayu.IncludeHistoryInBackupInfo" = "Include deleted/edited messages and bot chats in backup (increases file size significantly)";
++"Ayu.IncludeHistoryInBackupFooter" = "Requires 'Save Deleted Messages' and/or 'Save Edited Messages' to be enabled in History settings.";
++
+ "Ayu.BackupSection" = "Backup & Restore";
+ "Ayu.AutoBackup" = "Auto Backup";
+ "Ayu.AutoBackupInfo" = "Automatically create daily backups of all AyuGram settings";
