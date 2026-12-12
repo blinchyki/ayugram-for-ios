@@ -157,7 +157,6 @@ diff --git a/Swiftgram/SGSimpleSettings/Sources/SGSimpleSettings.swift b/Swiftgr
 diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramFontManager.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramFontManager.swift
 --- /dev/null
 +++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramFontManager.swift
-+++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramFontManager.swift
 @@ -0,0 +1,120 @@
 +import Foundation
 +import CoreText
@@ -277,6 +276,6 @@ diff --git a/Swiftgram/SGStrings/Strings/en.lproj/AyuGram.strings b/Swiftgram/SG
 +"Ayu.CustomFontName" = "Font Name (PostScript)";
 +"Ayu.CustomFontNameNotSet" = "Not set";
 +
- "Ayu.ContentFooter" = "These features are ported from AyuGram Android.";
- "Ayu.ChatsSection" = "Chats";
- "Ayu.HideStoryStrip" = "Hide Stories Bar";
+ "Ayu.ContentFooter" = "These features are ported from AyuGram Android."
+ "Ayu.ChatsSection" = "Chats"
+ "Ayu.HideStoryStrip" = "Hide Stories Bar"
