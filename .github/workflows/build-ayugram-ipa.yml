@@ -41,7 +41,7 @@ jobs:
       - name: Checkout AyuGram iOS source
         uses: actions/checkout@v4
         with:
-          repository: mapix3/AyuGram-iOS
+          repository: Abdurrahman7854/AyuGram-iOS
           ref: 2c0193cd9d91e7a9a529c26e47f9e6ebf49c06ec
           path: source
           submodules: recursive
