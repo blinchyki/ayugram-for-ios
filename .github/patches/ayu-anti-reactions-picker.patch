@@ -1,0 +1,31 @@
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramAntiReactionsManager.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramAntiReactionsManager.swift
+--- a/Swiftgram/SGSimpleSettings/Sources/AyuGramAntiReactionsManager.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramAntiReactionsManager.swift
+@@ -1,3 +1,4 @@
++import Foundation
+ import SwiftSignalKit
+ import TelegramCore
+ import Postbox
+@@ -9,6 +10,7 @@
+     private let queue = DispatchQueue(label: "com.ayugram.antireactions", qos: .utility)
+     private var cachedReactionUserIDs: Set<Int64> = []
+     private var cachedStickerUserIDs: Set<Int64> = []
++    
++    static let shared = AyuGramAntiReactionsManager()
+ 
+     private init() {
+         refreshCache()
+@@ -80,6 +82,12 @@
+         }
+     }
++    
++    var blockedReactionUserIDs: [Int64] {
++        return queue.sync { Array(cachedReactionUserIDs).sorted() }
++    }
++    
++    var blockedStickerUserIDs: [Int64] {
++        return queue.sync { Array(cachedStickerUserIDs).sorted() }
++    }
+ }
+ 
+ extension PeerId {
