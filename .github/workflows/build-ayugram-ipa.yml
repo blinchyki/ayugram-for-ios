@@ -38,11 +38,11 @@ jobs:
             exit 1
           fi
 
-      - name: Checkout AyuGram iOS source (pinned commit for patch compatibility)
+      - name: Checkout AyuGram iOS source (use fork where patches were made)
         uses: actions/checkout@v4
         with:
-          repository: mapix3/AyuGram-iOS
-          ref: 2c0193cd9d91e7a9a529c26e47f9e6ebf49c06ec
+          repository: Abdurrahman7854/AyuGram-iOS
+          ref: main
           path: source
           submodules: recursive
           fetch-depth: 1
