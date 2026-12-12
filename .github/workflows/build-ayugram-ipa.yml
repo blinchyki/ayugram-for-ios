@@ -42,7 +42,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Abdurrahman7854/AyuGram-iOS
-          ref: main
+          ref: custom
           path: source
           submodules: recursive
           fetch-depth: 1
