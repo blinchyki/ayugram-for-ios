@@ -93,6 +93,13 @@ jobs:
           git -C source apply --check "$PATCH"
           git -C source apply "$PATCH"
 
+      - name: Port AyuGram anti-reactions to iOS
+        run: |
+          set -euo pipefail
+          PATCH="$GITHUB_WORKSPACE/build-tools/.github/patches/ayu-anti-reactions-ios.patch"
+          git -C source apply --check "$PATCH"
+          git -C source apply "$PATCH"
+
       - name: Select pinned Xcode
         run: |
           set -euo pipefail
