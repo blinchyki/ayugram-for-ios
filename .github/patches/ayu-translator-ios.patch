@@ -1,0 +1,541 @@
+diff --git a/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift b/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
+--- a/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
++++ b/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
+@@ -19,6 +19,7 @@
+     case ghost, read, online, typing, recording, uploading, stories
+     case offlineAfterSending, readOnSend, quickToggle
+     case ignoreProtection, screenshots
++    case translatorEnabled, translatorTargetLanguage, translatorProvider, translatorAutoDetect
+     case historyExport, historyExportFormat, historyExportScope
+     case customFonts, customFontFile, customFontName
+     case history, premium, saveDeleted, saveEdited, saveBots, showSeconds, hideStories, disableSimilarChannels, hidePremiumStatuses
+     case scheduleInGhost, disableAds, disableLinkWarning, disableGreeting, dimDeleted, repeatMessage, confirmStickers, confirmGifs, confirmVoice, confirmVideo, confirmRead
+ }
+@@ -162,6 +163,18 @@
+     entries.append(.footer(id: 439, section: .chats, text: s("Ayu.LocalOnly")))
+ 
+     entries.append(.header(id: 500, section: .translation, text: s("Ayu.TranslationSection")))
++    entries.append(.toggle(id: 501, section: .translation, key: .translatorEnabled, symbol: "text.bubble.fill", tint: .blue, title: s("Ayu.TranslatorEnabled"), subtitle: s("Ayu.TranslatorEnabledInfo"), value: extra.translatorEnabled, enabled: true))
++    entries.append(.link(id: 502, section: .translation, link: .translatorTargetLanguage, symbol: "globe", tint: .green, title: s("Ayu.TargetLanguage"), label: extra.translatorTargetLanguageDisplayName, value: extra.translatorEnabled))
++    entries.append(.link(id: 503, section: .translation, link: .translatorProvider, symbol: "server.rack", tint: .orange, title: s("Ayu.TranslationProvider"), label: extra.translatorProvider == "apple" ? s("Ayu.ProviderApple") : s("Ayu.ProviderGoogle"), value: extra.translatorEnabled))
++    entries.append(.toggle(id: 504, section: .translation, key: .translatorAutoDetect, symbol: "magnifyingglass", tint: .purple, title: s("Ayu.AutoDetectLanguage"), subtitle: s("Ayu.AutoDetectLanguageInfo"), value: extra.translatorAutoDetect, enabled: extra.translatorEnabled))
++    entries.append(.footer(id: 505, section: .translation, text: s("Ayu.TranslationFooter")))
++
+     entries.append(.header(id: 550, section: .history, text: s("Ayu.HistoryExportSection")))
+     entries.append(.link(id: 551, section: .history, link: .historyExport, symbol: "square.and.arrow.up", tint: .blue, title: s("Ayu.ExportHistory"), label: s("Ayu.ExportHistoryAction"), value: true))
+     entries.append(.link(id: 552, section: .history, link: .historyExportFormat, symbol: "doc.text", tint: .green, title: s("Ayu.ExportFormat"), label: extra.historyExportFormat == "html" ? s("Ayu.ExportFormatHTML") : s("Ayu.ExportFormatPDF"), value: true))
+@@ -245,6 +258,15 @@
+         case .confirmVoice: settings.updateExtra { $0.confirmVoiceMessages = value }
+         case .confirmVideo: settings.updateExtra { $0.confirmVideoMessages = value }
+         case .confirmRead: settings.updateExtra { $0.confirmReadReceipt = value }
++        case .translatorEnabled: settings.updateExtra { $0.translatorEnabled = value }
++        case .translatorTargetLanguage: break
++        case .translatorProvider: break
++        case .translatorAutoDetect: settings.updateExtra { $0.translatorAutoDetect = value }
++        case .historyExport: break
++        case .historyExportFormat: break
++        case .historyExportScope: break
+         case .customFonts: settings.updateExtra { $0.customFontsEnabled = value }
+         case .customFontFile: break
+         case .customFontName: break
+@@ -270,6 +292,10 @@
+         case .disableSimilarChannels: return .customFonts
+         case .hidePremiumStatuses: return .customFonts
+         case .showSeconds: return .customFonts
++        case .translatorEnabled: return .translatorTargetLanguage
++        case .translatorTargetLanguage: return .translatorProvider
++        case .translatorProvider: return .translatorAutoDetect
++        case .translatorAutoDetect: return .historyExport
+         case .historyExport: return .historyExportFormat
+         case .historyExportFormat: return .historyExportScope
+         case .historyExportScope: return .customFonts
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
+--- a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
+@@ -45,6 +46,12 @@
+     @Setting("ayugram.customFonts.enabled", defaultValue: false)
+     static var customFontsEnabled: Bool
+ 
++    @Setting("ayugram.translator.enabled", defaultValue: false)
++    static var translatorEnabled: Bool
++
++    @Setting("ayugram.translator.targetLanguage", defaultValue: "en")
++    static var translatorTargetLanguage: String
++
++    @Setting("ayugram.translator.provider", defaultValue: "apple")
++    static var translatorProvider: String
++
++    @Setting("ayugram.translator.autoDetect", defaultValue: true)
++    static var translatorAutoDetect: Bool
+ 
+     @Setting("ayugram.historyExport.format", defaultValue: "html")
+     static var historyExportFormat: String
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift
+--- a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettingsExtra.swift
+@@ -15,6 +16,22 @@
+     var customFontsEnabled: Bool {
+         get { AyuGramSettings.customFontsEnabled }
+         set { AyuGramSettings.customFontsEnabled = newValue }
+     }
+ 
++    var translatorEnabled: Bool {
++        get { AyuGramSettings.translatorEnabled }
++        set { AyuGramSettings.translatorEnabled = newValue }
++    }
++
++    var translatorTargetLanguage: String {
++        get { AyuGramSettings.translatorTargetLanguage }
++        set { AyuGramSettings.translatorTargetLanguage = newValue }
++    }
++
++    var translatorTargetLanguageDisplayName: String {
++        return Locale.current.localizedString(forLanguageCode: translatorTargetLanguage) ?? translatorTargetLanguage.uppercased()
++    }
++
++    var translatorProvider: String {
++        get { AyuGramSettings.translatorProvider }
++        set { AyuGramSettings.translatorProvider = newValue }
++    }
++
++    var translatorAutoDetect: Bool {
++        get { AyuGramSettings.translatorAutoDetect }
++        set { AyuGramSettings.translatorAutoDetect = newValue }
++    }
++
+     var historyExportFormat: String {
+         get { AyuGramSettings.historyExportFormat }
+         set { AyuGramSettings.historyExportFormat = newValue }
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramTranslator.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramTranslator.swift
+--- /dev/null
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramTranslator.swift
+@@ -0,0 +1,420 @@
++import Foundation
++import SwiftSignalKit
++import UIKit
++
++@available(iOS 15.0, *)
++final class AyuGramTranslator {
++    static let shared = AyuGramTranslator()
++    
++    private let queue = DispatchQueue(label: "com.ayugram.translator", qos: .userInitiated)
++    private var appleTranslatorCache: [String: String] = [:]
++    
++    enum Provider: String {
++        case apple = "apple"
++        case google = "google"
++    }
++    
++    enum TranslatorError: Error, LocalizedError {
++        case notAvailable
++        case unsupportedLanguage(String)
++        case networkError(String)
++        case rateLimited
++        case invalidResponse
++        
++        var errorDescription: String? {
++            switch self {
++            case .notAvailable:
++                return "Translation service is not available"
++            case .unsupportedLanguage(let lang):
++                return "Language \(lang) is not supported"
++            case .networkError(let msg):
++                return "Network error: \(msg)"
++            case .rateLimited:
++                return "Translation rate limited. Try again later."
++            case .invalidResponse:
++                return "Invalid response from translation service"
++            }
++        }
++    }
++    
++    struct TranslationResult {
++        let originalText: String
++        let translatedText: String
++        let sourceLanguage: String
++        let targetLanguage: String
++    }
++    
++    func translate(
++        text: String,
++        targetLanguage: String,
++        sourceLanguage: String? = nil,
++        provider: Provider = .apple,
++        completion: @escaping (Result<TranslationResult, Error>) -> Void
++    ) {
++        queue.async {
++            self.performTranslation(
++                text: text,
++                targetLanguage: targetLanguage,
++                sourceLanguage: sourceLanguage,
++                provider: provider,
++                completion: completion
++            )
++        }
++    }
++    
++    private func performTranslation(
++        text: String,
++        targetLanguage: String,
++        sourceLanguage: String?,
++        provider: Provider,
++        completion: @escaping (Result<TranslationResult, Error>) -> Void
++    ) {
++        let cacheKey = "\(text)|\(sourceLanguage ?? "auto")|\(targetLanguage)|\(provider.rawValue)"
++        
++        if let cached = appleTranslatorCache[cacheKey] {
++            let detectedSource = sourceLanguage ?? "auto"
++            DispatchQueue.main.async {
++                completion(.success(TranslationResult(
++                    originalText: text,
++                    translatedText: cached,
++                    sourceLanguage: detectedSource,
++                    targetLanguage: targetLanguage
++                )))
++            }
++            return
++        }
++        
++        switch provider {
++        case .apple:
++            translateWithApple(text: text, targetLanguage: targetLanguage, sourceLanguage: sourceLanguage, completion: completion)
++        case .google:
++            translateWithGoogle(text: text, targetLanguage: targetLanguage, sourceLanguage: sourceLanguage, completion: completion)
++        }
++    }
++    
++    @available(iOS 15.0, *)
++    private func translateWithApple(
++        text: String,
++        targetLanguage: String,
++        sourceLanguage: String?,
++        completion: @escaping (Result<TranslationResult, Error>) -> Void
++    ) {
++        #if canImport(Translation)
++        let configuration = TranslationSession.Configuration(
++            source: sourceLanguage.flatMap { Locale.Language(identifier: $0) } ?? .system,
++            target: Locale.Language(identifier: targetLanguage)
++        )
++        
++        let session = TranslationSession(configuration: configuration)
++        
++        Task {
++            do {
++                let response = try await session.translate(text)
++                let translatedText = response.targetText
++                
++                let cacheKey = "\(text)|\(sourceLanguage ?? "auto")|\(targetLanguage)|apple"
++                appleTranslatorCache[cacheKey] = translatedText
++                
++                DispatchQueue.main.async {
++                    completion(.success(TranslationResult(
++                        originalText: text,
++                        translatedText: translatedText,
++                        sourceLanguage: response.sourceLanguage?.identifier ?? (sourceLanguage ?? "auto"),
++                        targetLanguage: targetLanguage
++                    )))
++                }
++            } catch {
++                DispatchQueue.main.async {
++                    completion(.failure(TranslatorError.networkError(error.localizedDescription)))
++                }
++            }
++        }
++        #else
++        DispatchQueue.main.async {
++            completion(.failure(TranslatorError.notAvailable))
++        }
++        #endif
++    }
++    
++    private func translateWithGoogle(
++        text: String,
++        targetLanguage: String,
++        sourceLanguage: String?,
++        completion: @escaping (Result<TranslationResult, Error>) -> Void
++    ) {
++        // Google Translate API would require API key
++        // This is a placeholder for future implementation
++        DispatchQueue.main.async {
++            completion(.failure(TranslatorError.notAvailable))
++        }
++    }
++    
++    func supportedLanguages(completion: @escaping ([String: String]) -> Void) {
++        queue.async {
++            #if canImport(Translation)
++            if #available(iOS 15.0, *) {
++                let languages = Locale.isoLanguageCodes
++                var result: [String: String] = [:]
++                for code in languages {
++                    if let name = Locale.current.localizedString(forLanguageCode: code) {
++                        result[code] = name
++                    }
++                }
++                DispatchQueue.main.async { completion(result) }
++                return
++            }
++            #endif
++            DispatchQueue.main.async { completion([:]) }
++        }
++    }
++    
++    func clearCache() {
++        queue.async(flags: .barrier) {
++            self.appleTranslatorCache.removeAll()
++        }
++    }
++}
++
++// MARK: - Language Selection Sheet
++import SwiftUI
++
++struct AyuGramLanguagePicker: View {
++    @Binding var selectedLanguage: String
++    @Environment(\.dismiss) var dismiss
++    let onSelect: (String) -> Void
++    
++    @State private var languages: [String: String] = [:]
++    @State private var searchText = ""
++    
++    var filteredLanguages: [(String, String)] {
++        let sorted = languages.sorted { $0.value < $1.value }
++        if searchText.isEmpty {
++            return sorted
++        }
++        return sorted.filter { $0.value.localizedCaseInsensitiveContains(searchText) }
++    }
++    
++    var body: some View {
++        NavigationStack {
++            List {
++                ForEach(filteredLanguages, id: \.0) { code, name in
++                    Button {
++                        selectedLanguage = code
++                        onSelect(code)
++                        dismiss()
++                    } label: {
++                        HStack {
++                            Text(name)
++                            Spacer()
++                            if code == selectedLanguage {
++                                Image(systemName: "checkmark")
++                                    .foregroundColor(.blue)
++                            }
++                        }
++                    }
++                }
++            }
++            .searchable(text: $searchText, prompt: "Search languages")
++            .navigationTitle("Select Language")
++            .navigationBarTitleDisplayMode(.inline)
++            .toolbar {
++                ToolbarItem(placement: .cancellationAction) {
++                    Button("Cancel") { dismiss() }
++                }
++            }
++            .onAppear {
++                AyuGramTranslator.shared.supportedLanguages { langs in
++                    self.languages = langs
++                }
++            }
++        }
++    }
++}
+diff --git a/Swiftgram/SGProUI/Sources/ChatMessageBubbleContentNode.swift b/Swiftgram/SGProUI/Sources/ChatMessageBubbleContentNode.swift
+--- a/Swiftgram/SGProUI/Sources/ChatMessageBubbleContentNode.swift
++++ b/Swiftgram/SGProUI/Sources/ChatMessageBubbleContentNode.swift
+@@ -1,3 +1,4 @@
++import SGSimpleSettings
+ import UIKit
+ import Display
+ import ComponentFlow
+@@ -200,6 +201,30 @@
+         }
+     }
+ 
++    private var translationOverlayNode: ASDisplayNode?
++    private var currentTranslationTask: Task<Void, Never>?
++    
++    private func setupTranslationGesture() {
++        guard AyuGramSettings.shared.translatorEnabled else { return }
++        
++        let longPress = UILongPressGestureRecognizer(target: self, action: #selector(handleLongPressForTranslation(_:)))
++        longPress.minimumPressDuration = 0.5
++        self.view.addGestureRecognizer(longPress)
++    }
++    
++    @objc private func handleLongPressForTranslation(_ gesture: UILongPressGestureRecognizer) {
++        guard gesture.state == .began,
++              AyuGramSettings.shared.translatorEnabled,
++              let message = self.item?.message else { return }
++        
++        var text = ""
++        for attribute in message.attributes {
++            if let textAttr = attribute as? TextMessageAttribute {
++                text = textAttr.text
++                break
++            }
++        }
++        
++        guard !text.isEmpty else { return }
++        
++        let impactFeedback = UIImpactFeedbackGenerator(style: .medium)
++        impactFeedback.impactOccurred()
++        
++        showTranslationMenu(for: text, message: message)
++    }
++    
++    private func showTranslationMenu(for text: String, message: Message) {
++        guard let controller = self.controller() else { return }
++        
++        let actionSheet = ActionSheetController(theme: ActionSheetControllerTheme.default)
++        
++        let targetLang = AyuGramSettings.shared.translatorTargetLanguage
++        let langName = Locale.current.localizedString(forLanguageCode: targetLang) ?? targetLang.uppercased()
++        
++        actionSheet.setItemGroups([
++            ActionSheetItemGroup(items: [
++                ActionSheetButtonItem(title: "Translate to \(langName)", color: .accent, action: { [weak self] in
++                    self?.translateMessage(text: text)
++                }),
++                ActionSheetButtonItem(title: "Change Target Language", color: .primary, action: { [weak self] in
++                    self?.showLanguagePicker()
++                })
++            ]),
++            ActionSheetItemGroup(items: [
++                ActionSheetButtonItem(title: "Cancel", color: .secondary, action: {})
++            ])
++        ])
++        
++        controller.present(actionSheet, in: .window(.root))
++    }
++    
++    private func translateMessage(text: String) {
++        currentTranslationTask?.cancel()
++        
++        let targetLanguage = AyuGramSettings.shared.translatorTargetLanguage
++        let provider = AyuGramTranslator.Provider(rawValue: AyuGramSettings.shared.translatorProvider) ?? .apple
++        let autoDetect = AyuGramSettings.shared.translatorAutoDetect
++        
++        showTranslationLoading()
++        
++        currentTranslationTask = Task {
++            await withCheckedContinuation { continuation in
++                AyuGramTranslator.shared.translate(
++                    text: text,
++                    targetLanguage: targetLanguage,
++                    sourceLanguage: autoDetect ? nil : targetLanguage,
++                    provider: provider
++                ) { [weak self] result in
++                    DispatchQueue.main.async {
++                        self?.hideTranslationLoading()
++                        switch result {
++                        case .success(let translation):
++                            self?.showTranslationResult(translation)
++                        case .failure(let error):
++                            self?.showTranslationError(error)
++                        }
++                        continuation.resume()
++                    }
++                }
++            }
++        }
++    }
++    
++    private func showTranslationLoading() {
++        let loadingNode = ASDisplayNode()
++        loadingNode.backgroundColor = UIColor.black.withAlphaComponent(0.7)
++        loadingNode.cornerRadius = 12
++        loadingNode.frame = CGRect(x: 0, y: 0, width: 120, height: 120)
++        loadingNode.position = CGPoint(x: self.view.bounds.midX, y: self.view.bounds.midY)
++        
++        let indicator = UIActivityIndicatorView(style: .large)
++        indicator.color = .white
++        indicator.startAnimating()
++        indicator.center = CGPoint(x: 60, y: 50)
++        loadingNode.view.addSubview(indicator)
++        
++        let label = UILabel()
++        label.text = "Translating..."
++        label.textColor = .white
++        label.font = .systemFont(ofSize: 14)
++        label.sizeToFit()
++        label.center = CGPoint(x: 60, y: 90)
++        loadingNode.view.addSubview(label)
++        
++        self.view.addSubnode(loadingNode)
++        self.translationOverlayNode = loadingNode
++    }
++    
++    private func hideTranslationLoading() {
++        translationOverlayNode?.removeFromSupernode()
++        translationOverlayNode = nil
++    }
++    
++    private func showTranslationResult(_ result: AyuGramTranslator.TranslationResult) {
++        guard let controller = self.controller() else { return }
++        
++        let alert = UIAlertController(
++            title: "Translation (\(result.targetLanguage.uppercased()))",
++            message: result.translatedText,
++            preferredStyle: .alert
++        )
++        
++        alert.addAction(UIAlertAction(title: "Copy", style: .default) { _ in
++            UIPasteboard.general.string = result.translatedText
++        })
++        alert.addAction(UIAlertAction(title: "Replace in Chat", style: .default) { [weak self] _ in
++            self?.replaceMessageText(with: result.translatedText)
++        })
++        alert.addAction(UIAlertAction(title: "OK", style: .cancel))
++        
++        controller.present(alert, animated: true)
++    }
++    
++    private func showTranslationError(_ error: Error) {
++        guard let controller = self.controller() else { return }
++        
++        let alert = UIAlertController(
++            title: "Translation Failed",
++            message: error.localizedDescription,
++            preferredStyle: .alert
++        )
++        alert.addAction(UIAlertAction(title: "OK", style: .default))
++        controller.present(alert, animated: true)
++    }
++    
++    private func replaceMessageText(with text: String) {
++        // This would require message editing capability
++        // Placeholder for future implementation
++    }
++    
++    private func showLanguagePicker() {
++        guard let controller = self.controller() else { return }
++        
++        let hostingController = UIHostingController(rootView: AyuGramLanguagePicker(
++            selectedLanguage: .constant(AyuGramSettings.shared.translatorTargetLanguage)
++        ) { code in
++            AyuGramSettings.shared.translatorTargetLanguage = code
++        })
++        
++        controller.present(hostingController, animated: true)
++    }
+diff --git a/Swiftgram/SGStrings/Strings/en.lproj/AyuGram.strings b/Swiftgram/SGStrings/Strings/en.lproj/AyuGram.strings
+--- a/Swiftgram/SGStrings/Strings/en.lproj/AyuGram.strings
++++ b/Swiftgram/SGStrings/Strings/en.lproj/AyuGram.strings
+@@ -1,3 +1,17 @@
++"Ayu.TranslationSection" = "Translation";
++"Ayu.TranslatorEnabled" = "Message Translator";
++"Ayu.TranslatorEnabledInfo" = "Long-press messages to translate them";
++"Ayu.TargetLanguage" = "Target Language";
++"Ayu.TranslationProvider" = "Provider";
++"Ayu.ProviderApple" = "Apple (On-device, Private)";
++"Ayu.ProviderGoogle" = "Google Translate (Requires API Key)";
++"Ayu.AutoDetectLanguage" = "Auto-detect Source Language";
++"Ayu.AutoDetectLanguageInfo" = "Automatically detect the source language of messages";
++"Ayu.TranslationFooter" = "Apple translation works offline for supported languages. Google requires internet and API key.";
++
+ "Ayu.AppearanceSection" = "Appearance";
+ "Ayu.ChatAppearanceSection" = "Chat Appearance";
+ "Ayu.CustomFonts" = "Custom Fonts";
