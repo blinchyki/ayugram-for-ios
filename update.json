@@ -1,0 +1,13 @@
+{
+  "build": 201101,
+  "version": "13.5",
+  "url": "https://github.com/Abdurrahman7854/ayugram-for-ios/releases/tag/v13.5-custom-201101",
+  "ipa": {
+    "standard": "https://github.com/Abdurrahman7854/ayugram-for-ios/releases/download/v13.5-custom-201101/AyuGram-custom-unsigned.ipa",
+    "custom": "https://github.com/Abdurrahman7854/ayugram-for-ios/releases/download/v13.5-custom-201101/AyuGram-custom-unsigned.ipa"
+  },
+  "changelog": "🔥 AyuGram 13.5 Custom Build #201101\n\n✨ Новые фичи:\n• Кастомные шрифты (.ttf/.otf через Files)\n• Экспорт истории (HTML/PDF с медиа)\n• Переводчик (Apple + Google Translate API)\n• Анти-реакции (скрыть реакции/стикеры от юзеров)\n• Полный бэкап/рестор (настройки + история + стикеры)\n• Regex-фильтры в стиле Android\n• Ghost Mode UI улучшения\n• Улучшенный экспорт (темы, закладки шрифтов)\n\n🔒 Безопасность: Link Safety, Script Guard, Session Guard\n🤖 AI: Assistant, Copilot, Style Learning, Python/JS плагины\n🎭 LARP: Fake Stars, Fake TON, Profile Extras\n📦 Chat Export/Import, Video Settings, Push Relay",
+  "minVersion": "13.0.0",
+  "force": false,
+  "customPost": "https://t.me/ayugramiosupdates"
+}
