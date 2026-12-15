@@ -1,0 +1,234 @@
+diff --git a/Swiftgram/SGSettingsUI/Sources/AyuGramVideoSettingsScreen.swift b/Swiftgram/SGSettingsUI/Sources/AyuGramVideoSettingsScreen.swift
+index 5a07bb81d..04e62d233 100644
+--- a/Swiftgram/SGSettingsUI/Sources/AyuGramVideoSettingsScreen.swift
++++ b/Swiftgram/SGSettingsUI/Sources/AyuGramVideoSettingsScreen.swift
+@@ -19,16 +19,18 @@ private enum AyuVideoToggle: Equatable {
+ }
+ 
+ private enum AyuVideoPicker: Equatable {
+-    case roundQuality, roundFrameRate, roundBitrate
++    case roundQuality, roundFrameRate, roundBitrate, roundPreset
+ }
+ 
+ private final class AyuVideoArguments {
+     let toggle: (AyuVideoToggle, Bool) -> Void
+     let pick: (AyuVideoPicker) -> Void
++    let pickPreset: (AyuVideoPicker) -> Void
+ 
+-    init(toggle: @escaping (AyuVideoToggle, Bool) -> Void, pick: @escaping (AyuVideoPicker) -> Void) {
++    init(toggle: @escaping (AyuVideoToggle, Bool) -> Void, pick: @escaping (AyuVideoPicker) -> Void, pickPreset: @escaping (AyuVideoPicker) -> Void) {
+         self.toggle = toggle
+         self.pick = pick
++        self.pickPreset = pickPreset
+     }
+ }
+ 
+@@ -36,6 +38,7 @@ private enum AyuVideoEntry: ItemListNodeEntry {
+     case header(id: Int, section: AyuVideoSection, text: String)
+     case toggle(id: Int, section: AyuVideoSection, key: AyuVideoToggle, symbol: String, color: UIColor, title: String, subtitle: String?, value: Bool)
+     case picker(id: Int, section: AyuVideoSection, key: AyuVideoPicker, symbol: String, color: UIColor, title: String, label: String)
++    case pickerPreset(id: Int, section: AyuVideoSection, key: AyuVideoPicker, symbol: String, color: UIColor, title: String, options: [String], selected: Int32)
+     case footer(id: Int, section: AyuVideoSection, text: String)
+ 
+     var section: ItemListSectionId {
+@@ -46,6 +49,8 @@ private enum AyuVideoEntry: ItemListNodeEntry {
+             return section.rawValue
+         case let .picker(_, section, _, _, _, _, _):
+             return section.rawValue
++        case let .pickerPreset(_, section, _, _, _, _, _, _):
++            return section.rawValue
+         }
+     }
+ 
+@@ -57,6 +62,8 @@ private enum AyuVideoEntry: ItemListNodeEntry {
+             return id
+         case let .picker(id, _, _, _, _, _, _):
+             return id
++        case let .pickerPreset(id, _, _, _, _, _, _, _):
++            return id
+         }
+     }
+ 
+@@ -68,6 +75,8 @@ private enum AyuVideoEntry: ItemListNodeEntry {
+             return lid == rid && ltitle == rtitle && lsubtitle == rsubtitle && lvalue == rvalue
+         case let (.picker(lid, _, _, _, _, ltitle, llabel), .picker(rid, _, _, _, _, rtitle, rlabel)):
+             return lid == rid && ltitle == rtitle && llabel == rlabel
++        case let (.pickerPreset(lid, _, _, _, _, _, loptions, lselected), .pickerPreset(rid, _, _, _, _, _, roptions, rselected)):
++            return lid == rid && loptions == roptions && lselected == rselected
+         default:
+             return false
+         }
+@@ -90,6 +99,10 @@ private enum AyuVideoEntry: ItemListNodeEntry {
+             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: ayuGramRowIcon(symbol, color: color), title: title, label: label, sectionId: self.section, style: .blocks, action: {
+                 arguments.pick(key)
+             })
++        case let .pickerPreset(_, _, key, symbol, color, title, options, selected):
++            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: ayuGramRowIcon(symbol, color: color), title: title, label: options[Int(selected)], sectionId: self.section, style: .blocks, action: {
++                arguments.pickPreset(key)
++            })
+         case let .footer(_, _, text):
+             return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
+         }
+@@ -126,6 +139,7 @@ private func ayuVideoEntries(data: PresentationData, video: AyuGramVideoSettings
+     entries.append(.picker(id: 20, section: .round, key: .roundQuality, symbol: "circle.circle.fill", color: AyuGramRowColor.purple, title: s("Ayu.Video.RoundQuality"), label: ayuVideoQualityTitle(video.roundQualityIndex, locale: locale)))
+     entries.append(.picker(id: 30, section: .round, key: .roundFrameRate, symbol: "speedometer", color: AyuGramRowColor.orange, title: s("Ayu.Video.RoundFrameRate"), label: ayuVideoFrameRateTitle(Int32(video.roundFps))))
+     entries.append(.picker(id: 32, section: .round, key: .roundBitrate, symbol: "gauge", color: AyuGramRowColor.red, title: s("Ayu.Video.RoundBitrate"), label: ayuVideoBitrateTitle(video.roundBitrateOverride == nil ? 0 : video.roundBitrateMbps, locale: locale)))
++    entries.append(.pickerPreset(id: 33, section: .round, key: .roundPreset, symbol: "video", color: AyuGramRowColor.teal, title: s("Ayu.Video.RoundPreset"), options: AyuGramVideoSettings.roundPresets, selected: video.roundPresetIndex))
+     entries.append(.toggle(id: 34, section: .round, key: .roundHEVC, symbol: "cpu", color: AyuGramRowColor.indigo, title: s("Ayu.Video.RoundHEVC"), subtitle: s("Ayu.Video.RoundHEVCInfo"), value: video.roundHEVC))
+     entries.append(.toggle(id: 40, section: .round, key: .roundFromGallery, symbol: "photo.on.rectangle.angled", color: AyuGramRowColor.blue, title: s("Ayu.Video.RoundFromGallery"), subtitle: s("Ayu.Video.RoundFromGalleryInfo"), value: video.roundFromGallery))
+     entries.append(.footer(id: 50, section: .round, text: s("Ayu.Video.RoundFooter")))
+@@ -193,6 +207,32 @@ public func ayuGramVideoSettingsController(context: AccountContext) -> ViewContr
+                     AyuGramSettings.shared.updateVideo { $0.roundBitrateMbps = value }
+                 }))
+             }
++        case .roundPreset:
++            for (index, preset) in AyuGramVideoSettings.roundPresets.enumerated() {
++                items.append(ActionSheetButtonItem(title: (Int32(index) == video.roundPresetIndex ? "✓ " : "") + preset, color: .accent, action: { [weak sheet] in
++                    sheet?.dismissAnimated()
++                    AyuGramSettings.shared.updateVideo { $0.roundPresetIndex = Int32(index) }
++                }))
++            }
++        }
++        sheet.setItemGroups([
++            ActionSheetItemGroup(items: items),
++            ActionSheetItemGroup(items: [ActionSheetButtonItem(title: data.strings.Common_Cancel, color: .accent, action: { [weak sheet] in sheet?.dismissAnimated() })])
++        ])
++        presentController?(sheet)
++    }, pickPreset: { key in
++        let data = context.sharedContext.currentPresentationData.with { $0 }
++        let video = AyuGramSettings.shared.video
++        let sheet = ActionSheetController(presentationData: data)
++        var items: [ActionSheetItem] = []
++        switch key {
++        case .roundPreset:
++            for (index, preset) in AyuGramVideoSettings.roundPresets.enumerated() {
++                items.append(ActionSheetButtonItem(title: (Int32(index) == video.roundPresetIndex ? "✓ " : "") + preset, color: .accent, action: { [weak sheet] in
++                    sheet?.dismissAnimated()
++                    AyuGramSettings.shared.updateVideo { $0.roundPresetIndex = Int32(index) }
++                }))
++            }
+         }
+         sheet.setItemGroups([
+             ActionSheetItemGroup(items: items),
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramVideoSettings.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramVideoSettings.swift
+index dcffbe2f6..1c8e3c7b0 100644
+--- a/Swiftgram/SGSimpleSettings/Sources/AyuGramVideoSettings.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramVideoSettings.swift
+@@ -26,6 +26,7 @@ public struct AyuGramVideoSettings: Codable, Equatable {
+     public static let roundSides: [Int] = [480, 640]
+     public static let roundFrameRates: [Int32] = [30, 60, 120]
+     public static let roundBitrateChoices: [Int32] = [0, 2, 4, 6, 8, 10]
++    public static let roundPresets: [String] = ["Auto", "720p", "1080p"]
+ 
+     public var roundQualityIndex: Int32 {
+         return max(0, min(Int32(AyuGramVideoSettings.roundSides.count - 1), self.roundQuality))
+@@ -50,6 +51,15 @@ public struct AyuGramVideoSettings: Codable, Equatable {
+         return self.roundSide != 480 || self.roundFps > 30.0
+     }
+ 
++    public var roundPresetIndex: Int32 = 0
++    public var roundPreset: String {
++        return AyuGramVideoSettings.roundPresets[Int(roundPresetIndex)]
++    }
++
++    public var roundUse720pPreset: Bool {
++        return roundPreset == "720p" || (roundPreset == "Auto" && roundFps > 30.0)
++    }
++
+     public func roundBitrate(side: Int, fps: Double) -> Int {
+         if let roundBitrateOverride = self.roundBitrateOverride {
+             return roundBitrateOverride
+diff --git a/submodules/Camera/CameraNeo/Sources/CameraPreviewView.swift b/submodules/Camera/CameraNeo/Sources/CameraPreviewView.swift
+index 01b871b9d..9d39e8fa9 100644
+--- a/submodules/Camera/CameraNeo/Sources/CameraPreviewView.swift
++++ b/submodules/Camera/CameraNeo/Sources/CameraPreviewView.swift
+@@ -12,8 +12,11 @@ final class CameraPreviewView: UIView, CameraSimplePreviewView {
+         super.init(frame: frame)
+ 
+         if roundVideo {
++            // Для кружков показываем только область записи (круг)
+             self.videoPreviewLayer.videoGravity = .resizeAspectFill
+             self.placeholderView.contentMode = .scaleAspectFill
++            self.layer.masksToBounds = true
++            self.layer.cornerRadius = frame.width / 2.0
+         } else {
+             self.videoPreviewLayer.videoGravity = main ? .resizeAspectFill : .resizeAspect
+             self.placeholderView.contentMode = main ? .scaleAspectFill : .scaleAspectFit
+@@ -41,6 +44,10 @@ final class CameraPreviewView: UIView, CameraSimplePreviewView {
+         super.layoutSubviews()
+         self.placeholderView.frame = self.bounds.insetBy(dx: -1.0, dy: -1.0)
+         self.updateOrientation()
++        // Обновляем cornerRadius при изменении размера для roundVideo
++        if self.layer.cornerRadius > 0 {
++            self.layer.cornerRadius = self.bounds.width / 2.0
++        }
+     }
+ 
+     func updateOrientation() {
+diff --git a/submodules/Camera/CameraNeo/Sources/NeoCameraImpl.swift b/submodules/Camera/CameraNeo/Sources/NeoCameraImpl.swift
+index cabd807f6..87645cea3 100644
+--- a/submodules/Camera/CameraNeo/Sources/NeoCameraImpl.swift
++++ b/submodules/Camera/CameraNeo/Sources/NeoCameraImpl.swift
+@@ -10,7 +10,7 @@ import Camera
+ public enum AyuGramRoundVideoQuality {
+     public static let standardSide: Int = 480
+     public static let standardFrameRate: Double = 30.0
+-    public static let maximumSide: Int = 640
++    public static let maximumSide: Int = 720
+ 
+     public static var side: Int = 480 {
+         didSet {
+@@ -60,6 +60,11 @@ public enum AyuGramRoundVideoQuality {
+         return side <= 720 && requestedFrameRate <= standardFrameRate
+     }
+ 
++    static var allowsHighFrameRate: Bool {
++        // High frame rate (60/120fps) только для single-cam
++        return side <= 720 && requestedFrameRate > standardFrameRate
++    }
++
+     static var candidateFrameRates: [Double] {
+         var result: [Double] = []
+         for value in [requestedFrameRate, 120.0, 60.0, standardFrameRate] where value <= requestedFrameRate && !result.contains(value) {
+@@ -188,8 +193,9 @@ func roundVideoCaptureFormat(
+         } else {
+             supportsMultiCam = false
+         }
++        // Разрешаем wide front для high frame rate
+         return RoundVideoCaptureFormatCandidate(
+-            profile: RoundVideoCaptureProfile(width: dimensions.width, height: dimensions.height, position: device.position, allowsWideFront: frameRate > AyuGramRoundVideoQuality.standardFrameRate),
++            profile: RoundVideoCaptureProfile(width: dimensions.width, height: dimensions.height, position: device.position, allowsWideFront: frameRate > AyuGramRoundVideoQuality.standardFrameRate || AyuGramRoundVideoQuality.allowsHighFrameRate),
+             isNV12: subtype == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange || subtype == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
+             frameRateRanges: format.videoSupportedFrameRateRanges.map { $0.minFrameRate ... $0.maxFrameRate },
+             supportsMultiCam: supportsMultiCam,
+@@ -219,9 +225,11 @@ func roundVideoNegotiatedFrameRate(
+     guard !devices.isEmpty else {
+         return nil
+     }
++    // Для high frame rate пропускаем проверку multi-cam требований
+     for frameRate in candidates {
++        let requiresMultiCamForRate = requiresMultiCam && frameRate <= AyuGramRoundVideoQuality.standardFrameRate
+         let supported = devices.allSatisfy { device in
+-            return roundVideoCaptureFormat(for: device, requiresMultiCam: requiresMultiCam, mode: mode, frameRate: frameRate, outputSide: outputSide) != nil
++            return roundVideoCaptureFormat(for: device, requiresMultiCam: requiresMultiCamForRate, mode: mode, frameRate: frameRate, outputSide: outputSide) != nil
+         }
+         if supported {
+             return frameRate
+diff --git a/submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/VideoMessageCameraScreen.swift b/submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/VideoMessageCameraScreen.swift
+index 8079c47e3..dcce937d0 100644
+--- a/submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/VideoMessageCameraScreen.swift
++++ b/submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/VideoMessageCameraScreen.swift
+@@ -1153,10 +1153,11 @@ public class VideoMessageCameraScreen: ViewController {
+             guard self.camera == nil else {
+                 return
+             }
+-            
++
+             let camera = self.cameraImpl.makeCamera(
+                 configuration: Camera.Configuration(
+-                    preset: .hd1920x1080,
++                    // Используем 720p пресет для 60/120fps для лучшей совместимости
++                    preset: AyuGramRoundVideoQuality.requestedFrameRate > 30.0 ? .hd1280x720 : .hd1920x1080,
+                     position: self.cameraState.position,
+                     isDualEnabled: self.cameraState.isDualCameraEnabled,
+                     audio: true,
