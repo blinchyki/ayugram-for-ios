@@ -1,0 +1,47 @@
+diff --git a/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift b/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
+index fe93583f8..3c712f6f2 100644
+--- a/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
++++ b/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
+@@ -72,7 +72,7 @@ private enum AyuScreenToggle: Equatable {
+ }
+ 
+ private enum AyuScreenLink: Equatable {
+-    case history, appearance, update, checkUpdates, channel, developer, importChat, silentSending, sessionLog, buildInfo, reportScam, searchEngine, assistant, aiProvider, aiKey, aiModel, donate, aiLanguage, aiPersona, aiStyle, larpStars, larpTon, plugins, supporter, video, profileExtras, deepLinks, hiddenChats
++    case history, appearance, update, checkUpdates, channel, importChat, silentSending, sessionLog, buildInfo, reportScam, searchEngine, assistant, aiProvider, aiKey, aiModel, donate, aiLanguage, aiPersona, aiStyle, larpStars, larpTon, plugins, supporter, video, profileExtras, deepLinks, hiddenChats
+     case page(AyuScreenPage)
+ }
+ 
+@@ -307,7 +307,6 @@ private func ayuScreenAllEntries(data: PresentationData, privacy: AyuGramPrivacy
+ 
+     entries.append(.header(id: 700, section: .support, text: s("Ayu.SupportSection")))
+     entries.append(.link(id: 710, section: .support, link: .channel, symbol: "paperplane.fill", tint: .blue, title: s("Ayu.SupportChannel"), label: ""))
+-    entries.append(.link(id: 720, section: .support, link: .developer, symbol: "person.crop.circle.fill", tint: .purple, title: s("Ayu.SupportDeveloper"), label: ""))
+     entries.append(.link(id: 730, section: .support, link: .sessionLog, symbol: "doc.text.fill", tint: .gray, title: s("Ayu.SessionLog"), label: ""))
+     entries.append(.link(id: 735, section: .support, link: .deepLinks, symbol: "link.circle.fill", tint: .teal, title: s("Ayu.DeepLink.Title"), label: ""))
+     entries.append(.link(id: 740, section: .support, link: .checkUpdates, symbol: "arrow.triangle.2.circlepath", tint: .gray, title: s("Ayu.CheckUpdates"), label: ""))
+@@ -472,8 +471,6 @@ private func ayuScreenOpenLink(context: AccountContext, link: AyuScreenLink, pus
+         ayuGramOpenLink(context: context, url: AyuGramUpdates.channelURL)
+     case .donate:
+         push(ayuGramDonateController(context: context))
+-    case .developer:
+-        ayuGramOpenDeveloper(context: context)
+     case .sessionLog:
+         guard let path = AyuGramSessionLog.path, !AyuGramSessionLog.read().isEmpty, let window = context.sharedContext.mainWindow else {
+             let data = context.sharedContext.currentPresentationData.with { $0 }
+@@ -677,7 +674,6 @@ private let ayuDeepTargets: [(String, AyuDeepTarget, String, Bool)] = [
+     ("larpton", .link(.larpTon), "Ayu.LarpTon", false),
+     ("buildinfo", .link(.buildInfo), "Ayu.BuildStatus", false),
+     ("channel", .link(.channel), "Ayu.SupportChannel", false),
+-    ("developer", .link(.developer), "Ayu.SupportDeveloper", false),
+     ("sessionlog", .link(.sessionLog), "Ayu.SessionLog", false),
+     ("checkupdates", .link(.checkUpdates), "Ayu.CheckUpdates", false),
+     ("donate", .link(.donate), "Ayu.Donate", false),
+@@ -693,7 +689,7 @@ private let ayuDeepAliases: [String: String] = [
+     "apikey": "aikey", "key": "aikey", "aiapikey": "aikey", "token": "aikey", "groqkey": "aikey", "gemini": "geminikey", "geminiapikey": "geminikey",
+     "provider": "aiprovider", "model": "aimodel", "language": "ailanguage", "persona": "aipersona", "style": "aistyle", "search": "searchengine",
+     "plugin": "plugins", "marketplaces": "marketplace", "store": "marketplace", "submit": "submitplugin", "assistantsettings": "assistant",
+-    "deleted": "deletedchats", "effect": "effects", "profileextra": "profileextras", "support": "developer"
++    "deleted": "deletedchats", "effect": "effects", "profileextra": "profileextras"
+ ]
+ 
+ private let ayuDeepSettingsAliases: [String: String] = [
