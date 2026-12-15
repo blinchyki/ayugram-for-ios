@@ -38,11 +38,11 @@ jobs:
             exit 1
           fi
 
-      - name: Checkout AyuGram iOS source (use fork where patches were made)
+      - name: Checkout AyuGram iOS source (fork with patches applied)
         uses: actions/checkout@v4
         with:
           repository: Abdurrahman7854/AyuGram-iOS
-          ref: custom
+          ref: main
           path: source
           submodules: recursive
           fetch-depth: 1
@@ -57,33 +57,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.10'
-
-      - name: Test apply patches
-        run: |
-          set -euo pipefail
-          cd source
-          shopt -s nullglob
-          for patch in ../build-tools/.github/patches/*.patch; do
-            echo "Testing $patch"
-            if git apply --check "$patch" 2>/dev/null; then
-              echo "  ✓ applies cleanly"
-            else
-              echo "  ✗ FAILS - will skip"
-              mv "$patch" "$patch.skip"
-            fi
-          done
-
-      - name: Apply working patches
-        run: |
-          set -euo pipefail
-          cd source
-          shopt -s nullglob
-          for patch in ../build-tools/.github/patches/*.patch; do
-            if [[ "$patch" != *.skip ]]; then
-              echo "Applying $patch"
-              git apply "$patch"
-            fi
-          done
 
       - name: Select pinned Xcode
         run: |
