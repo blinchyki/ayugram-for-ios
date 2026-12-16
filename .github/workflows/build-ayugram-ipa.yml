@@ -6,7 +6,7 @@ on:
       app_bundle_id:
         description: Bundle identifier for this personal build
         required: true
-        default: com.abdurrahman7854.ayugram
+        default: com.blinchyki.ayugram
 
 permissions:
   contents: read
@@ -42,7 +42,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: blinchyki/AyuGram-iOS
-          ref: main
+          ref: custom
           path: source
           submodules: recursive
           fetch-depth: 1
