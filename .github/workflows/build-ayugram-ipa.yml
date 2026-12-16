@@ -42,7 +42,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: blinchyki/AyuGram-iOS
-          ref: custom
+          ref: features/camera-fixes
           path: source
           submodules: recursive
           fetch-depth: 1
