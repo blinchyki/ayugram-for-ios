@@ -2,7 +2,7 @@ name: Build AyuGram iOS custom unsigned IPA
 
 'on':
   push:
-    branches: [main]
+    branches: [main, features/camera-fixes]
   workflow_dispatch:
     inputs:
       app_bundle_id:
