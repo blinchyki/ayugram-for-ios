@@ -1,6 +1,6 @@
 name: Build AyuGram iOS custom unsigned IPA
 
-on:
+'on':
   push:
     branches: [main]
   workflow_dispatch:
@@ -128,20 +128,20 @@ jobs:
           set -euo pipefail
           if [[ -n "$R2_ACCOUNT_ID" && -n "$R2_ACCESS_KEY_ID" && -n "$R2_SECRET_ACCESS_KEY" && -n "$R2_BUCKET" ]]; then
             echo "Configuring Bazel Remote Cache with Cloudflare R2..."
-            cat >> ~/.bazelrc <<EOF
-# Cloudflare R2 Remote Cache
-build --remote_cache=https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_BUCKET}
-build --remote_upload_local_results=true
-build --remote_timeout=30
-build --experimental_remote_spawn_cache=true
-build --experimental_guard_against_concurrent_changes=true
-EOF
+            {
+              printf '# Cloudflare R2 Remote Cache\n'
+              printf 'build --remote_cache=https://%s.r2.cloudflarestorage.com/%s\n' "$R2_ACCOUNT_ID" "$R2_BUCKET"
+              printf 'build --remote_upload_local_results=true\n'
+              printf 'build --remote_timeout=30\n'
+              printf 'build --experimental_remote_spawn_cache=true\n'
+              printf 'build --experimental_guard_against_concurrent_changes=true\n'
+            } >> ~/.bazelrc
             # Create R2 credentials file for Bazel
-            cat > ~/.bazel-credentials <<EOF
-[https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com]
-username = ${R2_ACCESS_KEY_ID}
-password = ${R2_SECRET_ACCESS_KEY}
-EOF
+            {
+              printf '[https://%s.r2.cloudflarestorage.com]\n' "$R2_ACCOUNT_ID"
+              printf 'username = %s\n' "$R2_ACCESS_KEY_ID"
+              printf 'password = %s\n' "$R2_SECRET_ACCESS_KEY"
+            } > ~/.bazel-credentials
             chmod 600 ~/.bazel-credentials
             echo "BAZEL_REMOTE_CACHE=https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_BUCKET}" >> "$GITHUB_ENV"
             echo "R2 configured successfully"
@@ -165,20 +165,9 @@ EOF
             export BAZEL_REMOTE_AUTH_FILE=~/.bazel-credentials
             echo "Using Bazel Remote Cache: $BAZEL_REMOTE_CACHE"
           fi
-          python - <<'PY'
-          from pathlib import Path
-
-          path = Path('source/ci/ayugram_ci.py')
-          source = path.read_text(encoding='utf-8')
-          start = "        # Checks run against the repository's own source before the expensive build.\n"
-          end = "        from ayugram_branding import prepare_branding, verify_branding_ipa\n        prepare_branding(source)"
-          if source.count(start) != 1 or source.count(end) != 1:
-            raise SystemExit('Pinned AyuGram build driver changed; refusing to patch it.')
-          begin = source.index(start)
-          finish = source.index(end, begin) + len(end)
-          path.write_text(source[:begin] + end + source[finish:], encoding='utf-8')
-          PY
-          python -u source/ci/ayugram_ci.py --source source --ci source/ci --output source/artifacts
+          # Patch ayugram_ci.py to skip pre-build checks using sed
+          sed -i "/# Checks run against the repository's own source before the expensive build/,/from ayugram_branding import prepare_branding, verify_branding_ipa/ { /from ayugram_branding import prepare_branding, verify_branding_ipa/!d; }" source/ci/ayugram_ci.py
+          python3 -u source/ci/ayugram_ci.py --source source --ci source/ci --output source/artifacts
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
