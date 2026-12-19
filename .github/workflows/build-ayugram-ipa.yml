@@ -154,7 +154,7 @@ jobs:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID || '0000000000' }}
-          APP_BUNDLE_ID: ${{ inputs.app_bundle_id }}
+          APP_BUNDLE_ID: ${{ inputs.app_bundle_id || 'com.blinchyki.ayugram' }}
           AYUGRAM_VARIANT: custom
           AYUGRAM_CONFIGURATION: release_arm64
           AYUGRAM_BAZEL_CACHE: ${{ runner.temp }}/telegram-bazel-cache
