@@ -1,0 +1,194 @@
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
+index abcdef1..1234567 100644
+--- a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
+@@ -13,6 +13,22 @@ public struct AyuGramPrivacySettings: Codable, Equatable {
+     public var antiRecording = false
+     public var antiUploading = false
+     public var storyPrivacy = false
++    /// Anti-revoke: keep deleted messages locally (double-bottom feature)
++    public var antiRevoke = false
++    /// Panic password: emergency wipe on entering special password
++    public var panicPasswordEnabled = false
++    /// Panic password hash (SHA256)
++    public var panicPasswordHash: String?
++    /// Fake last seen timestamp (0 = disabled, -1 = "never", >0 = unix timestamp)
++    public var fakeLastSeen: Int64 = 0
++    /// Fake online status (show online when in background)
++    public var fakeOnline = false
++    /// Per-chat privacy overrides (peerId -> settings)
++    public var perChatPrivacy: [String: PerChatPrivacy] = [:]
++
++    public init() {}
++
++    public struct PerChatPrivacy: Codable, Equatable {
++        public var antiRead = false
++        public var antiOnline = false
++        public var antiTyping = false
++        public var notificationsMuted = false
++        public init() {}
++    }
+     /// Deleted, disappearing and one-time messages are always kept on this device.
+     public var messageHistory: Bool {
+         get { true }
+@@ -242,6 +258,45 @@ public struct AyuGramExtraSettings: Codable, Equatable {
+         self.chatCopilot = try container.decodeIfPresent(Bool.self, forKey: .chatCopilot) ?? defaults.chatCopilot
+     }
+ }
++
++/// Per-chat privacy override key
++private let perChatPrivacyKey = "swiftgram.ayuGram.perChatPrivacy.v1"
++
++public extension AyuGramSettings {
++    var perChatPrivacy: [String: AyuGramPrivacySettings.PerChatPrivacy] {
++        lock.lock()
++        defer { lock.unlock() }
++        let data = defaults.data(forKey: perChatPrivacyKey)
++        return data.flatMap { try? JSONDecoder().decode([String: AyuGramPrivacySettings.PerChatPrivacy].self, from: $0) } ?? [:]
++    }
++
++    func setPerChatPrivacy(_ peerId: String, _ privacy: AyuGramPrivacySettings.PerChatPrivacy?) {
++        lock.lock()
++        var all = perChatPrivacy
++        if let privacy { all[peerId] = privacy } else { all.removeValue(forKey: peerId) }
++        if let data = try? JSONEncoder().encode(all) { defaults.set(data, forKey: perChatPrivacyKey) }
++        lock.unlock()
++        NotificationCenter.default.post(name: Self.didChange, object: self)
++    }
++}
++
++/// 20 Features Settings Extension
++public struct AyuGramFeaturesSettings: Codable, Equatable {
++    // 1. Double bottom (dual password profiles)
++    public var doubleBottomEnabled = false
++    public var doubleBottomPasswordHash: String?
++    public var doubleBottomProfileName = "Work"
++
++    // 2. Panic password (already in privacy)
++
++    // 3. Auto-translate entire chat
++    public var autoTranslateEnabled = false
++    public var autoTranslateTargetLang = "ru"
++    public var autoTranslateProvider = 0 // 0=Apple, 1=Google, 2=DeepL, 3=LibreTranslate
++    public var autoTranslateApiKey = ""
++
++    // 4. Voice-to-text (STT)
++    public var voiceToTextEnabled = false
++    public var voiceToTextEngine = 0 // 0=Apple, 1=Whisper.cpp local, 2=Google
++    public var voiceToTextLanguage = "ru"
++    public var whisperModelSize = 1 // 0=tiny, 1=base, 2=small, 3=medium
++
++    // 5. @all button (UI only, no setting needed)
++
++    // 6. Quick format toolbar
++    public var quickFormatToolbar = true
++
++    // 7. Save to Saved Messages without "Forwarded" tag (action, no setting)
++
++    // 8. Video messages with back camera
++    public var videoMessagesBackCamera = false
++
++    // 9. Spam filter by stop-words
++    public var spamFilterEnabled = false
++    public var spamFilterWords = ""
++    public var spamFilterAction = 0 // 0=dim, 1=hide, 2=notify
++
++    // 10. Disable notifications for mentions/pins per chat (per-chat setting)
++
++    // 11. Seek in mini player
++    public var miniPlayerSeekEnabled = true
++    public var miniPlayerSeekStep: Int32 = 15
++
++    // 12. Disable story camera swipe
++    public var disableStoryCameraSwipe = false
++
++    // 13. Folder picker on forward (UI only)
++
++    // 14. Encrypted local session backup
++    public var sessionBackupEnabled = false
++    public var sessionBackupPasswordHash: String?
++
++    // 15. Dossier via indexer bots
++    public var dossierEnabled = false
++    public var dossierBotUsername = "@userinfobot"
++
++    // 16. Spy Mode (mask names/avatars/previews)
++    public var spyModeEnabled = false
++    public var spyModeTrigger = 0 // 0=button, 1=shake, 2=triple-tap
++
++    // 17. Voice changer
++    public var voiceChangerEnabled = false
++    public var voiceChangerPreset = 0
++    public var voiceChangerIntensity: Float = 1.0
++
++    // 18. Fake typing indicator
++    public var fakeTypingEnabled = false
++    public var fakeTypingDuration: Int32 = 5
++
++    // 19. Gravity UI (shake/tilt physics)
++    public var gravityUIEnabled = false
++    public var gravityUIStrength: Float = 1.0
++
++    // 20. Duck instead of fire (for dual accounts)
++    public var duckModeEnabled = false
++
++    public init() {}
++
++    public init(from decoder: Decoder) throws {
++        let container = try decoder.container(keyedBy: CodingKeys.self)
++        let defaults = AyuGramFeaturesSettings()
++        self.doubleBottomEnabled = try container.decodeIfPresent(Bool.self, forKey: .doubleBottomEnabled) ?? defaults.doubleBottomEnabled
++        self.doubleBottomPasswordHash = try container.decodeIfPresent(String.self, forKey: .doubleBottomPasswordHash) ?? defaults.doubleBottomPasswordHash
++        self.doubleBottomProfileName = try container.decodeIfPresent(String.self, forKey: .doubleBottomProfileName) ?? defaults.doubleBottomProfileName
++        self.autoTranslateEnabled = try container.decodeIfPresent(Bool.self, forKey: .autoTranslateEnabled) ?? defaults.autoTranslateEnabled
++        self.autoTranslateTargetLang = try container.decodeIfPresent(String.self, forKey: .autoTranslateTargetLang) ?? defaults.autoTranslateTargetLang
++        self.autoTranslateProvider = try container.decodeIfPresent(Int.self, forKey: .autoTranslateProvider) ?? defaults.autoTranslateProvider
++        self.autoTranslateApiKey = try container.decodeIfPresent(String.self, forKey: .autoTranslateApiKey) ?? defaults.autoTranslateApiKey
++        self.voiceToTextEnabled = try container.decodeIfPresent(Bool.self, forKey: .voiceToTextEnabled) ?? defaults.voiceToTextEnabled
++        self.voiceToTextEngine = try container.decodeIfPresent(Int.self, forKey: .voiceToTextEngine) ?? defaults.voiceToTextEngine
++        self.voiceToTextLanguage = try container.decodeIfPresent(String.self, forKey: .voiceToTextLanguage) ?? defaults.voiceToTextLanguage
++        self.whisperModelSize = try container.decodeIfPresent(Int.self, forKey: .whisperModelSize) ?? defaults.whisperModelSize
++        self.quickFormatToolbar = try container.decodeIfPresent(Bool.self, forKey: .quickFormatToolbar) ?? defaults.quickFormatToolbar
++        self.videoMessagesBackCamera = try container.decodeIfPresent(Bool.self, forKey: .videoMessagesBackCamera) ?? defaults.videoMessagesBackCamera
++        self.spamFilterEnabled = try container.decodeIfPresent(Bool.self, forKey: .spamFilterEnabled) ?? defaults.spamFilterEnabled
++        self.spamFilterWords = try container.decodeIfPresent(String.self, forKey: .spamFilterWords) ?? defaults.spamFilterWords
++        self.spamFilterAction = try container.decodeIfPresent(Int.self, forKey: .spamFilterAction) ?? defaults.spamFilterAction
++        self.miniPlayerSeekEnabled = try container.decodeIfPresent(Bool.self, forKey: .miniPlayerSeekEnabled) ?? defaults.miniPlayerSeekEnabled
++        self.miniPlayerSeekStep = try container.decodeIfPresent(Int32.self, forKey: .miniPlayerSeekStep) ?? defaults.miniPlayerSeekStep
++        self.disableStoryCameraSwipe = try container.decodeIfPresent(Bool.self, forKey: .disableStoryCameraSwipe) ?? defaults.disableStoryCameraSwipe
++        self.sessionBackupEnabled = try container.decodeIfPresent(Bool.self, forKey: .sessionBackupEnabled) ?? defaults.sessionBackupEnabled
++        self.sessionBackupPasswordHash = try container.decodeIfPresent(String.self, forKey: .sessionBackupPasswordHash) ?? defaults.sessionBackupPasswordHash
++        self.dossierEnabled = try container.decodeIfPresent(Bool.self, forKey: .dossierEnabled) ?? defaults.dossierEnabled
++        self.dossierBotUsername = try container.decodeIfPresent(String.self, forKey: .dossierBotUsername) ?? defaults.dossierBotUsername
++        self.spyModeEnabled = try container.decodeIfPresent(Bool.self, forKey: .spyModeEnabled) ?? defaults.spyModeEnabled
++        self.spyModeTrigger = try container.decodeIfPresent(Int.self, forKey: .spyModeTrigger) ?? defaults.spyModeTrigger
++        self.voiceChangerEnabled = try container.decodeIfPresent(Bool.self, forKey: .voiceChangerEnabled) ?? defaults.voiceChangerEnabled
++        self.voiceChangerPreset = try container.decodeIfPresent(Int.self, forKey: .voiceChangerPreset) ?? defaults.voiceChangerPreset
++        self.voiceChangerIntensity = try container.decodeIfPresent(Float.self, forKey: .voiceChangerIntensity) ?? defaults.voiceChangerIntensity
++        self.fakeTypingEnabled = try container.decodeIfPresent(Bool.self, forKey: .fakeTypingEnabled) ?? defaults.fakeTypingEnabled
++        self.fakeTypingDuration = try container.decodeIfPresent(Int32.self, forKey: .fakeTypingDuration) ?? defaults.fakeTypingDuration
++        self.gravityUIEnabled = try container.decodeIfPresent(Bool.self, forKey: .gravityUIEnabled) ?? defaults.gravityUIEnabled
++        self.gravityUIStrength = try container.decodeIfPresent(Float.self, forKey: .gravityUIStrength) ?? defaults.gravityUIStrength
++        self.duckModeEnabled = try container.decodeIfPresent(Bool.self, forKey: .duckModeEnabled) ?? defaults.duckModeEnabled
++    }
++}
++
++private let featuresKey = "swiftgram.ayuGram.features.v1"
++
++public extension AyuGramSettings {
++    var features: AyuGramFeaturesSettings {
++        lock.lock()
++        defer { lock.unlock() }
++        let data = defaults.data(forKey: featuresKey)
++        return data.flatMap { try? JSONDecoder().decode(AyuGramFeaturesSettings.self, from: $0) } ?? AyuGramFeaturesSettings()
++    }
++
++    func updateFeatures(_ transform: (inout AyuGramFeaturesSettings) -> Void) {
++        lock.lock()
++        var value = features
++        transform(&value)
++        if let data = try? JSONEncoder().encode(value) { defaults.set(data, forKey: featuresKey) }
++        lock.unlock()
++        NotificationCenter.default.post(name: Self.didChange, object: self)
++    }
++}

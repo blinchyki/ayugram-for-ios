@@ -1,0 +1,369 @@
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
+index abcdef1..1234567 100644
+--- a/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramSettings.swift
+@@ -13,6 +13,22 @@ public struct AyuGramPrivacySettings: Codable, Equatable {
+     public var antiRecording = false
+     public var antiUploading = false
+     public var storyPrivacy = false
++    /// Message scheduler: send messages at specific time
++    public var messageSchedulerEnabled = false
++    /// Chat lock: FaceID/TouchID per chat
++    public var chatLockEnabled = false
++    /// Per-chat auto-delete timer
++    public var perChatAutoDelete: [String: Int32] = [:]
++    /// View stories without marking as seen
++    public var storyViewerPrivacy = false
++    /// Custom fake last seen timestamp
++    public var customLastSeenTimestamp: Int64 = 0
++    /// Hide typing indicator per chat
++    public var perChatHideTyping: [String: Bool] = [:]
++    /// Hide read receipts per chat
++    public var perChatHideReadReceipts: [String: Bool] = [:]
++
++    public init() {}
++
++    public struct PerChatPrivacy: Codable, Equatable {
++        public var antiRead = false
++        public var antiOnline = false
++        public var antiTyping = false
++        public var notificationsMuted = false
++        public init() {}
++    }
+     /// Deleted, disappearing and one-time messages are always kept on this device.
+     public var messageHistory: Bool {
+         get { true }
+@@ -320,6 +336,120 @@ public struct AyuGramFeaturesSettings: Codable, Equatable {
+         self.duckModeEnabled = try container.decodeIfPresent(Bool.self, forKey: .duckModeEnabled) ?? defaults.duckModeEnabled
+     }
+ }
++
++/// 37 Additional Features Settings Extension
++public struct AyuGramProFeaturesSettings: Codable, Equatable {
++    // 21. Message Scheduler
++    public var messageSchedulerEnabled = false
++    public var scheduledMessages: [ScheduledMessage] = []
++
++    // 22. Custom Chat Themes
++    public var customChatThemesEnabled = false
++    public var chatThemes: [String: ChatTheme] = [:]
++
++    // 23. Chat Lock (FaceID/TouchID per chat)
++    public var chatLockEnabled = false
++    public var lockedChats: [String] = []
++    public var chatLockMethod = 0 // 0=FaceID, 1=TouchID, 2=Passcode
++
++    // 24. Forward without Quote/Tag
++    public var forwardWithoutQuote = true
++
++    // 25. Chat Bubble Customization
++    public var chatBubbleCustomizationEnabled = false
++    public var chatBubbleStyle = 0 // 0=default, 1=rounded, 2=sharp, 3=minimal, 4=custom
++    public var chatBubbleColors: [String: BubbleColors] = [:]
++
++    // 26. Media Auto-Save Control per Chat
++    public var mediaAutoSaveControlEnabled = false
++    public var perChatMediaAutoSave: [String: Int32] = [:] // 0=default, 1=never, 2=always, 3=wifi only
++
++    // 27. Custom Notification Sounds per Chat
++    public var customNotificationSoundsEnabled = false
++    public var perChatNotificationSounds: [String: String] = [:]
++
++    // 28. Incognito Keyboard
++    public var incognitoKeyboardEnabled = false
++    public var incognitoKeyboardChats: [String] = []
++
++    // 29. Shake to Hide Chat
++    public var shakeToHideEnabled = false
++    public var shakeSensitivity = 1 // 0=low, 1=medium, 2=high
++    public var hiddenChats: [String] = []
++
++    // 30. Custom App Icon Selector
++    public var customAppIconEnabled = false
++    public var selectedAppIcon = 0
++
++    // 31. Data Usage Tracker
++    public var dataUsageTrackerEnabled = false
++    public var dataUsageLimitMB: Int64 = 0
++    public var dataUsageWarningMB: Int64 = 0
++
++    // 32. Advanced Chat Search Filters
++    public var advancedSearchEnabled = false
++    public var searchFilters: SearchFilters = SearchFilters()
++
++    // 33. Link Preview Control
++    public var linkPreviewControlEnabled = false
++    public var perChatLinkPreview: [String: Bool] = [:]
++
++    // 34. Group Admin Tools
++    public var groupAdminToolsEnabled = false
++    public var adminQuickActions: [String] = []
++
++    // 35. Channel Stats
++    public var channelStatsEnabled = false
++    public var trackedChannels: [String] = []
++
++    // 36. Message Edit History Viewer
++    public var editHistoryViewerEnabled = false
++
++    // 37. Custom Font per Chat
++    public var customFontPerChatEnabled = false
++    public var perChatFonts: [String: String] = [:]
++
++    // 38. Message Pinning to Top (multiple)
++    public var multiPinEnabled = false
++    public var maxPinsPerChat: Int32 = 5
++
++    // 39. Auto-Reply Bot
++    public var autoReplyEnabled = false
++    public var autoReplyRules: [AutoReplyRule] = []
++
++    // 40. Contact Online Status Alerts
++    public var onlineAlertsEnabled = false
++    public var alertContacts: [String] = []
++    public var alertOnOnline = true
++    public var alertOnOffline = false
++
++    // 41. Message Translation History
++    public var translationHistoryEnabled = false
++    public var translationHistory: [TranslationEntry] = []
++
++    // 42. Cloud Backup (iCloud/Google Drive)
++    public var cloudBackupEnabled = false
++    public var cloudBackupProvider = 0 // 0=iCloud, 1=Google Drive
++    public var cloudBackupFrequency = 1 // 0=manual, 1=daily, 2=weekly
++
++    // 43. Custom Reaction Packs
++    public var customReactionsEnabled = false
++    public var customReactionPacks: [ReactionPack] = []
++
++    // 44. Message Templates/Quick Replies
++    public var quickRepliesEnabled = false
++    public var quickReplies: [QuickReply] = []
++
++    // 45. Chat Export Formats
++    public var chatExportFormats: [String] = ["html", "pdf", "json", "txt"]
++
++    // 46. Media Compression Control
++    public var mediaCompressionControlEnabled = false
++    public var defaultMediaCompression = 1 // 0=none, 1=low, 2=medium, 3=high
++    public var perChatCompression: [String: Int32] = [:]
++
++    // 47. Notification Grouping
++    public var notificationGroupingEnabled = false
++    public var groupingStrategy = 0 // 0=by chat, 1=by time, 2=by type
++
++    // 48. Focus Mode Filters
++    public var focusModeFiltersEnabled = false
++    public var focusModeRules: [FocusModeRule] = []
++
++    // 49. Live Activity Support
++    public var liveActivityEnabled = false
++    public var liveActivityChats: [String] = []
++
++    // 50. Dynamic Island Integration
++    public var dynamicIslandEnabled = false
++    public var dynamicIslandStyle = 0
++
++    // 51. Haptic Feedback Profiles
++    public var hapticProfilesEnabled = false
++    public var hapticProfile = 0 // 0=default, 1=light, 2=medium, 3=heavy, 4=custom
++    public var customHapticPatterns: [String: [Float]] = [:]
++
++    // 52. Privacy Dashboard
++    public var privacyDashboardEnabled = false
++    public var privacyReportFrequency = 1 // 0=never, 1=daily, 2=weekly
++
++    // 53. Message Templates (rich text)
++    public var richTemplatesEnabled = false
++    public var richTemplates: [RichTemplate] = []
++
++    // 54. Contact Toast Notifications
++    public var contactToastsEnabled = false
++    public var toastContacts: [String] = []
++    public var toastOnOnline = true
++    public var toastOnTyping = false
++
++    // 55. Fake Forward (hide original sender)
++    public var fakeForwardEnabled = false
++
++    // 56. Chat Folders with Custom Icons
++    public var customFolderIconsEnabled = false
++    public var folderIcons: [String: String] = [:]
++
++    // 57. Widget Customization
++    public var widgetCustomizationEnabled = false
++    public var widgetStyle = 0
++    public var widgetData: [String: String] = [:]
++
++    public init() {}
++
++    public struct ScheduledMessage: Codable, Equatable {
++        public var peerId: String
++        public var text: String
++        public var sendDate: Date
++        public var isSent: Bool = false
++        public var media: [String] = []
++        public init(peerId: String, text: String, sendDate: Date) {
++            self.peerId = peerId
++            self.text = text
++            self.sendDate = sendDate
++        }
++    }
++
++    public struct ChatTheme: Codable, Equatable {
++        public var backgroundColor: String
++        public var textColor: String
++        public var accentColor: String
++        public var bubbleColors: BubbleColors
++        public var backgroundImage: String?
++        public init(backgroundColor: String, textColor: String, accentColor: String, bubbleColors: BubbleColors) {
++            self.backgroundColor = backgroundColor
++            self.textColor = textColor
++            self.accentColor = accentColor
++            self.bubbleColors = bubbleColors
++        }
++    }
++
++    public struct BubbleColors: Codable, Equatable {
++        public var incoming: String
++        public var outgoing: String
++        public var textIncoming: String
++        public var textOutgoing: String
++        public init(incoming: String, outgoing: String, textIncoming: String, textOutgoing: String) {
++            self.incoming = incoming
++            self.outgoing = outgoing
++            self.textIncoming = textIncoming
++            self.textOutgoing = textOutgoing
++        }
++    }
++
++    public struct SearchFilters: Codable, Equatable {
++        public var hasMedia: Bool? = nil
++        public var hasLinks: Bool? = nil
++        public var fromDate: Date? = nil
++        public var toDate: Date? = nil
++        public var fromUser: String? = nil
++        public var chatType: Int32? = nil // 0=all, 1=private, 2=group, 3=channel
++        public init() {}
++    }
++
++    public struct AutoReplyRule: Codable, Equatable {
++        public var trigger: String // keyword or regex
++        public var reply: String
++        public var isRegex: Bool = false
++        public var caseSensitive: Bool = false
++        public var onlyPrivate: Bool = true
++        public var onlyGroups: Bool = false
++        public var enabled: Bool = true
++        public init(trigger: String, reply: String) {
++            self.trigger = trigger
++            self.reply = reply
++        }
++    }
++
++    public struct TranslationEntry: Codable, Equatable {
++        public var originalText: String
++        public var translatedText: String
++        public var sourceLang: String
++        public var targetLang: String
++        public var date: Date
++        public init(originalText: String, translatedText: String, sourceLang: String, targetLang: String) {
++            self.originalText = originalText
++            self.translatedText = translatedText
++            self.sourceLang = sourceLang
++            self.targetLang = targetLang
++            self.date = Date()
++        }
++    }
++
++    public struct ReactionPack: Codable, Equatable {
++        public var name: String
++        public var emojis: [String]
++        public var isDefault: Bool = false
++        public init(name: String, emojis: [String]) {
++            self.name = name
++            self.emojis = emojis
++        }
++    }
++
++    public struct QuickReply: Codable, Equatable {
++        public var title: String
++        public var text: String
++        public var shortcut: String? // keyboard shortcut
++        public init(title: String, text: String) {
++            self.title = title
++            self.text = text
++        }
++    }
++
++    public struct FocusModeRule: Codable, Equatable {
++        public var focusModeName: String
++        public var allowedChats: [String]
++        public var blockedChats: [String]
++        public var enabled: Bool = true
++        public init(focusModeName: String) {
++            self.focusModeName = focusModeName
++            self.allowedChats = []
++            self.blockedChats = []
++        }
++    }
++
++    public struct RichTemplate: Codable, Equatable {
++        public var title: String
++        public var htmlContent: String
++        public var shortcut: String?
++        public init(title: String, htmlContent: String) {
++            self.title = title
++            self.htmlContent = htmlContent
++        }
++    }
++}
++
++private let proFeaturesKey = "swiftgram.ayuGram.proFeatures.v1"
++
++public extension AyuGramSettings {
++    var proFeatures: AyuGramProFeaturesSettings {
++        lock.lock()
++        defer { lock.unlock() }
++        let data = defaults.data(forKey: proFeaturesKey)
++        return data.flatMap { try? JSONDecoder().decode(AyuGramProFeaturesSettings.self, from: $0) } ?? AyuGramProFeaturesSettings()
++    }
++
++    func updateProFeatures(_ transform: (inout AyuGramProFeaturesSettings) -> Void) {
++        lock.lock()
++        var value = proFeatures
++        transform(&value)
++        if let data = try? JSONEncoder().encode(value) { defaults.set(data, forKey: proFeaturesKey) }
++        lock.unlock()
++        NotificationCenter.default.post(name: Self.didChange, object: self)
++    }
++
++    // Per-chat privacy helpers
++    func setPerChatAutoDelete(_ peerId: String, _ seconds: Int32?) {
++        lock.lock()
++        var all = readSnapshot().perChatAutoDelete
++        if let seconds { all[peerId] = seconds } else { all.removeValue(forKey: peerId) }
++        if let data = try? JSONEncoder().encode(all) { defaults.set(data, forKey: key) }
++        lock.unlock()
++        NotificationCenter.default.post(name: Self.didChange, object: self)
++    }
++
++    func setPerChatHideTyping(_ peerId: String, _ enabled: Bool) {
++        lock.lock()
++        var all = readSnapshot().perChatHideTyping
++        if enabled { all[peerId] = true } else { all.removeValue(forKey: peerId) }
++        if let data = try? JSONEncoder().encode(all) { defaults.set(data, forKey: key) }
++        lock.unlock()
++        NotificationCenter.default.post(name: Self.didChange, object: self)
++    }
++
++    func setPerChatHideReadReceipts(_ peerId: String, _ enabled: Bool) {
++        lock.lock()
++        var all = readSnapshot().perChatHideReadReceipts
++        if enabled { all[peerId] = true } else { all.removeValue(forKey: peerId) }
++        if let data = try? JSONEncoder().encode(all) { defaults.set(data, forKey: key) }
++        lock.unlock()
++        NotificationCenter.default.post(name: Self.didChange, object: self)
++    }
++}

@@ -1,0 +1,247 @@
+diff --git a/Swiftgram/SGStrings/Resources/en.lproj/Localizable.strings b/Swiftgram/SGStrings/Resources/en.lproj/Localizable.strings
+index abcdef1..1234567 100644
+--- a/Swiftgram/SGStrings/Resources/en.lproj/Localizable.strings
++++ b/Swiftgram/SGStrings/Resources/en.lproj/Localizable.strings
+@@ -1,3 +1,85 @@
++/* Features Section */
++"Ayu.Features.Title" = "Features";
++"Ayu.Features.Enabled" = "Enabled";
++"Ayu.Features.Disabled" = "Disabled";
++"Ayu.Features.Communication" = "Communication";
++"Ayu.Features.CommunicationFooter" = "Tools for messaging and media";
++"Ayu.Features.Filters" = "Filters & Playback";
++"Ayu.Features.FiltersFooter" = "Spam filtering and media controls";
++"Ayu.Features.Security" = "Security & Backup";
++"Ayu.Features.SecurityFooter" = "Data protection and recovery";
++"Ayu.Features.PrivacyAdvanced" = "Advanced Privacy";
++"Ayu.Features.PrivacyAdvancedFooter" = "Experimental privacy features";
++
++/* Anti-Revoke */
++"Ayu.Features.AntiRevoke" = "Anti-Revoke (Double Bottom)";
++"Ayu.Features.AntiRevokeInfo" = "Keep deleted/disappearing messages locally. They stay visible only to you.";
++"Ayu.Experimental.AntiRevoke" = "Anti-Revoke (Experimental)";
++"Ayu.Experimental.AntiRevokeWarning" = "May cause sync issues. Use at your own risk.";
++
++/* Panic Password */
++"Ayu.Features.PanicPassword" = "Panic Password";
++"Ayu.Features.PanicPasswordSetup" = "Set up Panic Password";
++
++/* Fake Last Seen / Online */
++"Ayu.Features.FakeLastSeen" = "Fake Last Seen";
++"Ayu.Features.FakeLastSeenInfo" = "Show custom 'last seen' time to others.";
++"Ayu.Features.FakeOnline" = "Fake Online Status";
++"Ayu.Features.FakeOnlineInfo" = "Appear online even when app is in background.";
++
++/* Auto Translate */
++"Ayu.Features.AutoTranslate" = "Auto-Translate Chat";
++"Ayu.Features.AutoTranslateSetup" = "Auto-Translate Settings";
++
++/* Voice to Text */
++"Ayu.Features.VoiceToText" = "Voice to Text";
++"Ayu.Features.VoiceToTextSetup" = "Voice-to-Text Settings";
++
++/* Quick Format */
++"Ayu.Features.QuickFormat" = "Quick Format Toolbar";
++"Ayu.Features.QuickFormatInfo" = "One-tap formatting buttons above keyboard.";
++
++/* Video Back Camera */
++"Ayu.Features.VideoBackCamera" = "Video Messages: Back Camera";
++"Ayu.Features.VideoBackCameraInfo" = "Use rear camera by default for video messages.";
++
++/* Spam Filter */
++"Ayu.Features.SpamFilter" = "Spam Filter";
++"Ayu.Features.SpamFilterSetup" = "Spam Filter Settings";
++
++/* Mini Player Seek */
++"Ayu.Features.MiniPlayerSeek" = "Seek in Mini Player";
++"Ayu.Features.MiniPlayerSeekInfo" = "Forward/backward buttons in lock screen player.";
++
++/* Disable Story Swipe */
++"Ayu.Features.DisableStorySwipe" = "Disable Story Camera Swipe";
++"Ayu.Features.DisableStorySwipeInfo" = "Prevent accidental camera swipe in stories.";
++
++/* Session Backup */
++"Ayu.Features.SessionBackup" = "Encrypted Session Backup";
++"Ayu.Features.SessionBackupSetup" = "Session Backup Settings";
++
++/* Dossier */
++"Ayu.Features.Dossier" = "Contact Dossier";
++"Ayu.Features.DossierSetup" = "Dossier Settings";
++
++/* Per-Chat Privacy */
++"Ayu.Features.PerChatPrivacy" = "Per-Chat Privacy";
++
++/* Spy Mode */
++"Ayu.Spy.Title" = "Spy Mode";
++"Ayu.Spy.Mode" = "Spy Mode";
++"Ayu.Spy.ModeToggle" = "Enable Spy Mode";
++"Ayu.Spy.ModeInfo" = "Instantly mask names, avatars, previews with one tap.";
++"Ayu.Spy.Footer" = "Trigger: button / shake / triple-tap";
++"Ayu.Spy.PreviewHidden" = "Preview hidden";
++
++/* Fun Features */
++"Ayu.Fun.Title" = "Fun & Visual";
++"Ayu.Fun.VoiceChanger" = "Voice Changer";
++"Ayu.Fun.VoiceChangerToggle" = "Enable Voice Changer";
++"Ayu.Fun.VoiceChangerInfo" = "Apply effects to voice messages and calls.";
++"Ayu.Fun.FakeTyping" = "Fake Typing";
++"Ayu.Fun.FakeTypingInfo" = "Show 'typing...' to others without typing.";
++"Ayu.Fun.GravityUI" = "Gravity UI";
++"Ayu.Fun.GravityUIInfo" = "UI elements fall and tilt with device motion.";
++"Ayu.Fun.DuckMode" = "Duck Mode";
++"Ayu.Fun.DuckModeToggle" = "Enable Duck Mode";
++"Ayu.Fun.DuckModeInfo" = "Replace fire emoji with duck for dual accounts.";
++"Ayu.Fun.Footer" = "Entertainment features";
++
++/* Double Bottom */
++"Ayu.PrivacyAdvanced.DoubleBottom" = "Double Bottom";
++"Ayu.PrivacyAdvanced.DoubleBottomToggle" = "Enable Double Bottom";
++"Ayu.PrivacyAdvanced.DoubleBottomInfo" = "Two passwords: one for main profile, one for hidden.";
++"Ayu.PrivacyAdvanced.Footer" = "Hidden profile is invisible until unlocked.";
++
++/* Experimental */
++"Ayu.Experimental.Title" = "Experimental";
++"Ayu.Experimental.Footer" = "Features that may affect stability.";
++
++/* Setup screens */
++"Ayu.Features.PanicPasswordSetup" = "Panic Password Setup";
++"Ayu.Features.DoubleBottomSetup" = "Double Bottom Setup";
++"Ayu.Features.AutoTranslateSetup" = "Auto-Translate Setup";
++"Ayu.Features.VoiceToTextSetup" = "Voice-to-Text Setup";
++"Ayu.Features.SpamFilterSetup" = "Spam Filter Setup";
++"Ayu.Features.SessionBackupSetup" = "Session Backup Setup";
++"Ayu.Features.DossierSetup" = "Dossier Setup";
++"Ayu.Features.SpyModeSetup" = "Spy Mode Setup";
++"Ayu.Features.VoiceChangerSetup" = "Voice Changer Setup";
++"Ayu.Features.GravityUISetup" = "Gravity UI Setup";
++"Ayu.Features.DuckModeSetup" = "Duck Mode Setup";
++
++/* Pages */
++"Ayu.Page.Features" = "Features";
++"Ayu.Page.Experimental" = "Experimental";
++"Ayu.FeaturesSection" = "Features";
++"Ayu.ExperimentalSection" = "Experimental";
++
+diff --git a/Swiftgram/SGStrings/Resources/ru.lproj/Localizable.strings b/Swiftgram/SGStrings/Resources/ru.lproj/Localizable.strings
+index abcdef1..1234567 100644
+--- a/Swiftgram/SGStrings/Resources/ru.lproj/Localizable.strings
++++ b/Swiftgram/SGStrings/Resources/ru.lproj/Localizable.strings
+@@ -1,3 +1,85 @@
++/* Features Section */
++"Ayu.Features.Title" = "Фичи";
++"Ayu.Features.Enabled" = "Включено";
++"Ayu.Features.Disabled" = "Выключено";
++"Ayu.Features.Communication" = "Общение";
++"Ayu.Features.CommunicationFooter" = "Инструменты для сообщений и медиа";
++"Ayu.Features.Filters" = "Фильтры и воспроизведение";
++"Ayu.Features.FiltersFooter" = "Фильтрация спама и управление медиа";
++"Ayu.Features.Security" = "Безопасность и бэкап";
++"Ayu.Features.SecurityFooter" = "Защита данных и восстановление";
++"Ayu.Features.PrivacyAdvanced" = "Продвинутая приватность";
++"Ayu.Features.PrivacyAdvancedFooter" = "Экспериментальные функции приватности";
++
++/* Anti-Revoke */
++"Ayu.Features.AntiRevoke" = "Анти-отзыв (Двойное дно)";
++"Ayu.Features.AntiRevokeInfo" = "Сохранять удалённые/исчезающие сообщения локально. Видны только вам.";
++"Ayu.Experimental.AntiRevoke" = "Анти-отзыв (Экспериментально)";
++"Ayu.Experimental.AntiRevokeWarning" = "Может вызывать проблемы синхронизации. Используйте на свой страх.";
++
++/* Panic Password */
++"Ayu.Features.PanicPassword" = "Тревожный пароль";
++"Ayu.Features.PanicPasswordSetup" = "Настройка тревожного пароля";
++
++/* Fake Last Seen / Online */
++"Ayu.Features.FakeLastSeen" = "Фейковое 'Был в сети'";
++"Ayu.Features.FakeLastSeenInfo" = "Показывать остальным своё время последнего визита.";
++"Ayu.Features.FakeOnline" = "Фейковый онлайн";
++"Ayu.Features.FakeOnlineInfo" = "Казаться онлайн даже когда приложение в фоне.";
++
++/* Auto Translate */
++"Ayu.Features.AutoTranslate" = "Автоперевод чата";
++"Ayu.Features.AutoTranslateSetup" = "Настройки автоперевода";
++
++/* Voice to Text */
++"Ayu.Features.VoiceToText" = "Голос в текст";
++"Ayu.Features.VoiceToTextSetup" = "Настройки расшифровки голоса";
++
++/* Quick Format */
++"Ayu.Features.QuickFormat" = "Панель быстрого форматирования";
++"Ayu.Features.QuickFormatInfo" = "Кнопки форматирования над клавиатурой одним тапом.";
++
++/* Video Back Camera */
++"Ayu.Features.VideoBackCamera" = "Кружки: задняя камера";
++"Ayu.Features.VideoBackCameraInfo" = "Использовать заднюю камеру по умолчанию для видеосообщений.";
++
++/* Spam Filter */
++"Ayu.Features.SpamFilter" = "Фильтр спама";
++"Ayu.Features.SpamFilterSetup" = "Настройки фильтра спама";
++
++/* Mini Player Seek */
++"Ayu.Features.MiniPlayerSeek" = "Перемотка в мини-плеере";
++"Ayu.Features.MiniPlayerSeekInfo" = "Кнопки вперёд/назад в плеере на экране блокировки.";
++
++/* Disable Story Swipe */
++"Ayu.Features.DisableStorySwipe" = "Отключить свайп камеры в историях";
++"Ayu.Features.DisableStorySwipeInfo" = "Предотвратить случайный свайп к камере в сторис.";
++
++/* Session Backup */
++"Ayu.Features.SessionBackup" = "Шифрованный бэкап сессий";
++"Ayu.Features.SessionBackupSetup" = "Настройки бэкапа сессий";
++
++/* Dossier */
++"Ayu.Features.Dossier" = "Досье собеседника";
++"Ayu.Features.DossierSetup" = "Настройки досье";
++
++/* Per-Chat Privacy */
++"Ayu.Features.PerChatPrivacy" = "Приватность по чатам";
++
++/* Spy Mode */
++"Ayu.Spy.Title" = "Режим Шпион";
++"Ayu.Spy.Mode" = "Режим Шпион";
++"Ayu.Spy.ModeToggle" = "Включить режим Шпион";
++"Ayu.Spy.ModeInfo" = "Мгновенно маскировать имена, аватарки, превью одной кнопкой.";
++"Ayu.Spy.Footer" = "Триггер: кнопка / встряска / тройной тап";
++"Ayu.Spy.PreviewHidden" = "Превью скрыто";
++
++/* Fun Features */
++"Ayu.Fun.Title" = "Веселье и визуал";
++"Ayu.Fun.VoiceChanger" = "Голосовой чейнджер";
++"Ayu.Fun.VoiceChangerToggle" = "Включить чейнджер";
++"Ayu.Fun.VoiceChangerInfo" = "Эффекты для голосовых, кружков и звонков.";
++"Ayu.Fun.FakeTyping" = "Фейковый набор текста";
++"Ayu.Fun.FakeTypingInfo" = "Показывать 'печатает...' без реального ввода.";
++"Ayu.Fun.GravityUI" = "Гравитация UI";
++"Ayu.Fun.GravityUIInfo" = "Элементы интерфейса падают и наклоняются при движении.";
++"Ayu.Fun.DuckMode" = "Режим Уточки";
++"Ayu.Fun.DuckModeToggle" = "Включить уточку";
++"Ayu.Fun.DuckModeInfo" = "Заменить огонёк на уточку для двойных аккаунтов.";
++"Ayu.Fun.Footer" = "Развлекательные функции";
++
++/* Double Bottom */
++"Ayu.PrivacyAdvanced.DoubleBottom" = "Двойное дно";
++"Ayu.PrivacyAdvanced.DoubleBottomToggle" = "Включить двойное дно";
++"Ayu.PrivacyAdvanced.DoubleBottomInfo" = "Два пароля: один для основного профиля, второй для скрытого.";
++"Ayu.PrivacyAdvanced.Footer" = "Скрытый профиль невидим до ввода пароля.";
++
++/* Experimental */
++"Ayu.Experimental.Title" = "Экспериментально";
++"Ayu.Experimental.Footer" = "Функции, которые могут влиять на стабильность.";
++
++/* Setup screens */
++"Ayu.Features.PanicPasswordSetup" = "Настройка тревожного пароля";
++"Ayu.Features.DoubleBottomSetup" = "Настройка двойного дна";
++"Ayu.Features.AutoTranslateSetup" = "Настройка автоперевода";
++"Ayu.Features.VoiceToTextSetup" = "Настройка голоса в текст";
++"Ayu.Features.SpamFilterSetup" = "Настройка фильтра спама";
++"Ayu.Features.SessionBackupSetup" = "Настройка бэкапа сессий";
++"Ayu.Features.DossierSetup" = "Настройка досье";
++"Ayu.Features.SpyModeSetup" = "Настройка режима Шпион";
++"Ayu.Features.VoiceChangerSetup" = "Настройка голосового чейнджера";
++"Ayu.Features.GravityUISetup" = "Настройка гравитации UI";
++"Ayu.Features.DuckModeSetup" = "Настройка режима Уточка";
++
++/* Pages */
++"Ayu.Page.Features" = "Фичи";
++"Ayu.Page.Experimental" = "Эксперименты";
++"Ayu.FeaturesSection" = "Фичи";
++"Ayu.ExperimentalSection" = "Эксперименты";

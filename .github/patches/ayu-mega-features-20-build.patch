@@ -1,0 +1,237 @@
+diff --git a/Swiftgram/SGSettingsUI/BUILD b/Swiftgram/SGSettingsUI/BUILD
+index abcdef1..1234567 100644
+--- a/Swiftgram/SGSettingsUI/BUILD
++++ b/Swiftgram/SGSettingsUI/BUILD
+@@ -1,6 +1,7 @@
+ package(default_visibility = ["//visibility:public"])
+ 
++load("//build-system/rules:swift.bzl", "swift_library")
+ 
+ objc_library(
+     name = "SGSettingsUI_objc",
+     srcs = [
+@@ -20,6 +21,35 @@ objc_library(
+     deps = [
+         "//Swiftgram/SGSimpleSettings:SGSimpleSettings_objc",
+         "//Swiftgram/SGStrings:SGStrings_objc",
++        "//Swiftgram/SGSettingsUI/Sources/Features:AyuGramAntiRevoke",
++        "//Swiftgram/SGSettingsUI/Sources/Features:AyuGramPanicPassword",
++        "//Swiftgram/SGSettingsUI/Sources/Features:AyuGramAutoTranslate",
++        "//Swiftgram/SGSettingsUI/Sources/Features:AyuGramVoiceToText",
++        "//Swiftgram/SGSettingsUI/Sources/Features:AyuGramSpamFilter",
++        "//Swiftgram/SGSettingsUI/Sources/Features:AyuGramSpyMode",
++        "//Swiftgram/SGSettingsUI/Sources/Features:AyuGramVoiceChanger",
++        "//Swiftgram/SGSettingsUI/Sources/Features:AyuGramFakeTyping",
++        "//Swiftgram/SGSettingsUI/Sources/Features:AyuGramGravityUI",
++        "//Swiftgram/SGSettingsUI/Sources/Features:AyuGramDuckMode",
++        "//Swiftgram/SGSettingsUI/Sources/Features:AyuGramSessionBackup",
++        "//Swiftgram/SGSettingsUI/Sources/Features:AyuGramDossier",
++        "//Swiftgram/SGSettingsUI/Sources/Features:AyuGramDoubleBottom",
++        "//Swiftgram/SGSettingsUI/Sources/Features:AyuGramQuickFormat",
++        "//Swiftgram/SGSettingsUI/Sources/Features:AyuGramVideoBackCamera",
++        "//Swiftgram/SGSettingsUI/Sources/Features:AyuGramMiniPlayerSeek",
++        "//Swiftgram/SGSettingsUI/Sources/Features:AyuGramDisableStorySwipe",
++        "//Swiftgram/SGSettingsUI/Sources/Features:AyuGramPerChatPrivacy",
++        "//Swiftgram/SGSettingsUI/Sources/Features:AyuGramFeatures",
+     ],
+ )
+ 
++swift_library(
++    name = "AyuGramAntiRevoke",
++    srcs = ["Sources/Features/AyuGramAntiRevoke.swift"],
++    deps = [
++        "//Swiftgram/SGSimpleSettings:SGSimpleSettings_swift",
++        "//Telegram/Telegram-iOS:Postbox_swift",
++        "//Telegram/Telegram-iOS:TelegramCore_swift",
++    ],
++)
++
++swift_library(
++    name = "AyuGramPanicPassword",
++    srcs = ["Sources/Features/AyuGramPanicPassword.swift"],
++    deps = [
++        "//Swiftgram/SGSimpleSettings:SGSimpleSettings_swift",
++        "//Telegram/Telegram-iOS:TelegramCore_swift",
++        "//Telegram/Telegram-iOS:AccountContext_swift",
++    ],
++)
++
++swift_library(
++    name = "AyuGramAutoTranslate",
++    srcs = ["Sources/Features/AyuGramAutoTranslate.swift"],
++    deps = [
++        "//Swiftgram/SGSimpleSettings:SGSimpleSettings_swift",
++        "//Telegram/Telegram-iOS:TelegramCore_swift",
++        "//Telegram/Telegram-iOS:AccountContext_swift",
++    ],
++)
++
++swift_library(
++    name = "AyuGramVoiceToText",
++    srcs = ["Sources/Features/AyuGramVoiceToText.swift"],
++    deps = [
++        "//Swiftgram/SGSimpleSettings:SGSimpleSettings_swift",
++        "//Telegram/Telegram-iOS:TelegramCore_swift",
++    ],
++)
++
++swift_library(
++    name = "AyuGramSpamFilter",
++    srcs = ["Sources/Features/AyuGramSpamFilter.swift"],
++    deps = [
++        "//Swiftgram/SGSimpleSettings:SGSimpleSettings_swift",
++        "//Telegram/Telegram-iOS:TelegramCore_swift",
++    ],
++)
++
++swift_library(
++    name = "AyuGramSpyMode",
++    srcs = ["Sources/Features/AyuGramSpyMode.swift"],
++    deps = [
++        "//Swiftgram/SGSimpleSettings:SGSimpleSettings_swift",
++        "//Telegram/Telegram-iOS:TelegramCore_swift",
++        "//Telegram/Telegram-iOS:TelegramPresentationData_swift",
++        "//Telegram/Telegram-iOS:Display_swift",
++    ],
++)
++
++swift_library(
++    name = "AyuGramVoiceChanger",
++    srcs = ["Sources/Features/AyuGramVoiceChanger.swift"],
++    deps = [
++        "//Swiftgram/SGSimpleSettings:SGSimpleSettings_swift",
++    ],
++)
++
++swift_library(
++    name = "AyuGramFakeTyping",
++    srcs = ["Sources/Features/AyuGramFakeTyping.swift"],
++    deps = [
++        "//Swiftgram/SGSimpleSettings:SGSimpleSettings_swift",
++        "//Telegram/Telegram-iOS:TelegramCore_swift",
++        "//Telegram/Telegram-iOS:AccountContext_swift",
++    ],
++)
++
++swift_library(
++    name = "AyuGramGravityUI",
++    srcs = ["Sources/Features/AyuGramGravityUI.swift"],
++    deps = [
++        "//Swiftgram/SGSimpleSettings:SGSimpleSettings_swift",
++    ],
++)
++
++swift_library(
++    name = "AyuGramDuckMode",
++    srcs = ["Sources/Features/AyuGramDuckMode.swift"],
++    deps = [
++        "//Swiftgram/SGSimpleSettings:SGSimpleSettings_swift",
++        "//Telegram/Telegram-iOS:TelegramCore_swift",
++    ],
++)
++
++swift_library(
++    name = "AyuGramSessionBackup",
++    srcs = ["Sources/Features/AyuGramSessionBackup.swift"],
++    deps = [
++        "//Swiftgram/SGSimpleSettings:SGSimpleSettings_swift",
++        "//Telegram/Telegram-iOS:TelegramCore_swift",
++        "//Telegram/Telegram-iOS:AccountContext_swift",
++    ],
++)
++
++swift_library(
++    name = "AyuGramDossier",
++    srcs = ["Sources/Features/AyuGramDossier.swift"],
++    deps = [
++        "//Swiftgram/SGSimpleSettings:SGSimpleSettings_swift",
++        "//Telegram/Telegram-iOS:TelegramCore_swift",
++        "//Telegram/Telegram-iOS:AccountContext_swift",
++    ],
++)
++
++swift_library(
++    name = "AyuGramDoubleBottom",
++    srcs = ["Sources/Features/AyuGramDoubleBottom.swift"],
++    deps = [
++        "//Swiftgram/SGSimpleSettings:SGSimpleSettings_swift",
++        "//Telegram/Telegram-iOS:TelegramCore_swift",
++        "//Telegram/Telegram-iOS:LocalAuthentication_swift",
++    ],
++)
++
++swift_library(
++    name = "AyuGramQuickFormat",
++    srcs = ["Sources/Features/AyuGramQuickFormat.swift"],
++    deps = [
++        "//Swiftgram/SGSimpleSettings:SGSimpleSettings_swift",
++        "//Telegram/Telegram-iOS:TelegramPresentationData_swift",
++    ],
++)
++
++swift_library(
++    name = "AyuGramVideoBackCamera",
++    srcs = ["Sources/Features/AyuGramVideoBackCamera.swift"],
++    deps = [
++        "//Swiftgram/SGSimpleSettings:SGSimpleSettings_swift",
++        "//Telegram/Telegram-iOS:TelegramCore_swift",
++    ],
++)
++
++swift_library(
++    name = "AyuGramMiniPlayerSeek",
++    srcs = ["Sources/Features/AyuGramMiniPlayerSeek.swift"],
++    deps = [
++        "//Swiftgram/SGSimpleSettings:SGSimpleSettings_swift",
++        "//Telegram/Telegram-iOS:TelegramCore_swift",
++    ],
++)
++
++swift_library(
++    name = "AyuGramDisableStorySwipe",
++    srcs = ["Sources/Features/AyuGramDisableStorySwipe.swift"],
++    deps = [
++        "//Swiftgram/SGSimpleSettings:SGSimpleSettings_swift",
++        "//Telegram/Telegram-iOS:TelegramCore_swift",
++    ],
++)
++
++swift_library(
++    name = "AyuGramPerChatPrivacy",
++    srcs = ["Sources/Features/AyuGramPerChatPrivacy.swift"],
++    deps = [
++        "//Swiftgram/SGSimpleSettings:SGSimpleSettings_swift",
++        "//Telegram/Telegram-iOS:TelegramCore_swift",
++        "//Telegram/Telegram-iOS:AccountContext_swift",
++    ],
++)
++
++swift_library(
++    name = "AyuGramFeatures",
++    srcs = ["Sources/Features/AyuGramFeatures.swift"],
++    deps = [
++        "//Swiftgram/SGSimpleSettings:SGSimpleSettings_swift",
++        "//Telegram/Telegram-iOS:TelegramCore_swift",
++        "//Telegram/Telegram-iOS:AccountContext_swift",
++        "//Telegram/Telegram-iOS:TelegramPresentationData_swift",
++        "//Telegram/Telegram-iOS:Display_swift",
++        ":AyuGramAntiRevoke",
++        ":AyuGramPanicPassword",
++        ":AyuGramAutoTranslate",
++        ":AyuGramVoiceToText",
++        ":AyuGramSpamFilter",
++        ":AyuGramSpyMode",
++        ":AyuGramVoiceChanger",
++        ":AyuGramFakeTyping",
++        ":AyuGramGravityUI",
++        ":AyuGramDuckMode",
++        ":AyuGramSessionBackup",
++        ":AyuGramDossier",
++        ":AyuGramDoubleBottom",
++        ":AyuGramQuickFormat",
++        ":AyuGramVideoBackCamera",
++        ":AyuGramMiniPlayerSeek",
++        ":AyuGramDisableStorySwipe",
++        ":AyuGramPerChatPrivacy",
++    ],
++)

@@ -1,0 +1,10 @@
+diff --git a/Swiftgram/SGSimpleSettings/Sources/AyuGramUpdates.swift b/Swiftgram/SGSimpleSettings/Sources/AyuGramUpdates.swift
+index 1234567..abcdefg 100644
+--- a/Swiftgram/SGSimpleSettings/Sources/AyuGramUpdates.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/AyuGramUpdates.swift
+@@ -10,7 +10,7 @@ public final class AyuGramUpdates {
+     public static let didChange = Notification.Name("AyuGram.Updates.didChange")
+-    public static let manifestURL = URL(string: "https://raw.githubusercontent.com/mapix3/AyuGram-iOS/standard/update.json")!
++    public static let manifestURL = URL(string: "https://abdurrahman7854.github.io/ayugram-for-ios/update.json")!
+     public static let channelURL = "https://t.me/ayugramiosupdates"
+     public static let developerId: Int64 = 1272887902

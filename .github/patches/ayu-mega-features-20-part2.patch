@@ -1,0 +1,237 @@
+diff --git a/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift b/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
+index abcdef1..1234567 100644
+--- a/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
++++ b/Swiftgram/SGSettingsUI/Sources/AyuGramSettingsScreen.swift
+@@ -1,6 +1,8 @@
+ import Foundation
+ import UIKit
+ import Display
+ import SwiftSignalKit
+ import AccountContext
+ import TelegramCore
+ import TelegramPresentationData
+ import PresentationDataUtils
+ import ItemListUI
+ import PromptUI
+ import UndoUI
+ import SGItemListUI
+ import SGSimpleSettings
+ import SGStrings
++import CommonCrypto
++import LocalAuthentication
+ 
+ private enum AyuScreenSection: Int32 {
+     case hero, ghost, hide, behavior, content, chats, history, transfer, video, client, update, security, support, assistant, donate, pages
++    case features, privacyAdvanced, spy, fun, experimental
+ }
+ 
+ private enum AyuScreenPage: Equatable {
+@@ -13,6 +15,8 @@ private enum AyuScreenPage: Equatable {
+         case client
+         case security
+         case support
++        case features
++        case experimental
+ 
+         var sections: [AyuScreenSection] {
+             switch self {
+@@ -22,6 +26,10 @@ private enum AyuScreenPage: Equatable {
+             case .client:
+                 return [.client]
+             case .security:
+                 return [.security]
++            case .features:
++                return [.features, .privacyAdvanced, .spy, .fun]
++            case .experimental:
++                return [.experimental]
+             case .support:
+                 return [.support, .donate]
+             }
+@@ -32,6 +38,8 @@ private enum AyuScreenPage: Equatable {
+             case .ai:
+                 return "Ayu.AISection"
+             case .client:
+                 return "Ayu.ClientSection"
++            case .features:
++                return "Ayu.FeaturesSection"
++            case .experimental:
++                return "Ayu.ExperimentalSection"
+             case .security:
+                 return "Ayu.SecuritySection"
+             case .support:
+@@ -44,6 +52,28 @@ private enum AyuScreenToggle: Equatable {
+     case ghost, read, online, typing, recording, uploading, stories
+     case offlineAfterSending, readOnSend, quickToggle
+     case ignoreProtection, screenshots
++    case antiRevoke, panicPassword, fakeLastSeen, fakeOnline
++    case autoTranslate, voiceToText, quickFormat, videoBackCamera
++    case spamFilter, miniPlayerSeek, disableStorySwipe
++    case sessionBackup, dossier, spyMode, voiceChanger
++    case fakeTyping, gravityUI, duckMode, doubleBottom
+     case premium, scheduleInGhost, disableAds, disableLinkWarning, disableGreeting
+     case dimDeleted, repeatMessage, confirmStickers, confirmGifs
+     case confirmRead, anonymousStats, checkLinks, cap60
+@@ -54,6 +84,10 @@ private enum AyuScreenToggle: Equatable {
+     case scriptGuard, sessionGuard, assistantBubble, chatCopilot
+     case styleLearning, aiServerHelp, disableLiquidGlass
+     case hiddenChats, deepLinks
++    case antiRevoke, panicPassword, fakeLastSeen, fakeOnline
++    case autoTranslate, voiceToText, quickFormat, videoBackCamera
++    case spamFilter, miniPlayerSeek, disableStorySwipe
++    case sessionBackup, dossier, spyMode, voiceChanger
++    case fakeTyping, gravityUI, duckMode, doubleBottom
+     case cap60
+     case checkLinks
+     case scriptGuard
+@@ -88,6 +122,10 @@ private enum AyuScreenLink: Equatable {
+     case larpStars, larpTon, update, checkUpdates, channel
+     case donor, developer, sessionLog, deepLinks, buildInfo
+     case reportScam, importChat, searchEngine, assistant
++    case perChatPrivacy, panicPasswordSetup, doubleBottomSetup
++    case autoTranslateSetup, voiceToTextSetup, spamFilterSetup
++    case sessionBackupSetup, dossierSetup, spyModeSetup
++    case voiceChangerSetup, gravityUISetup, duckModeSetup
+     case aiProvider, aiKey, aiModel, aiLanguage, aiPersona, aiStyle
+     case supporter, video, plugins, profileExtras, appearance
+     case silentSending, history, hiddenChats
+@@ -120,6 +158,10 @@ private let ayuDeepToggles: [(String, AyuScreenToggle, String, Bool)] = [
+     ("stylelearning", .styleLearning, "Ayu.AIStyleLearn", false),
+     ("aiserverhelp", .aiServerHelp, "Ayu.AIServerHelp", false),
+     ("disableliquidglass", .disableLiquidGlass, "Ayu.DisableLiquidGlass", true),
++    ("antirevoke", .antiRevoke, "Ayu.Features.AntiRevoke", false),
++    ("panicpassword", .panicPassword, "Ayu.Features.PanicPassword", false),
++    ("fakelastseen", .fakeLastSeen, "Ayu.Features.FakeLastSeen", false),
++    ("fakeonline", .fakeOnline, "Ayu.Features.FakeOnline", false),
++    ("autotranslate", .autoTranslate, "Ayu.Features.AutoTranslate", false),
++    ("voicetotext", .voiceToText, "Ayu.Features.VoiceToText", false),
++    ("quickformat", .quickFormat, "Ayu.Features.QuickFormat", false),
++    ("videobackcamera", .videoBackCamera, "Ayu.Features.VideoBackCamera", false),
++    ("spamfilter", .spamFilter, "Ayu.Features.SpamFilter", false),
++    ("miniplayerseek", .miniPlayerSeek, "Ayu.Features.MiniPlayerSeek", false),
++    ("disablestoryswipe", .disableStorySwipe, "Ayu.Features.DisableStorySwipe", false),
++    ("sessionbackup", .sessionBackup, "Ayu.Features.SessionBackup", false),
++    ("dossier", .dossier, "Ayu.Features.Dossier", false),
++    ("spymode", .spyMode, "Ayu.Features.SpyMode", false),
++    ("voicechanger", .voiceChanger, "Ayu.Features.VoiceChanger", false),
++    ("faketyping", .fakeTyping, "Ayu.Features.FakeTyping", false),
++    ("gravityui", .gravityUI, "Ayu.Features.GravityUI", false),
++    ("duckmode", .duckMode, "Ayu.Features.DuckMode", false),
++    ("doublebottom", .doubleBottom, "Ayu.Features.DoubleBottom", false),
+ ]
+ 
+ private let ayuDeepAliases: [String: String] = [
+@@ -145,6 +187,22 @@ private let ayuDeepAliases: [String: String] = [
+     "updates": "checkupdates", "log": "sessionlog", "build": "buildinfo", "import": "importchat", "badge": "supporter",
+     "stars": "larpstars", "ton": "larpton", "videosettings": "video", "sgsettings": "swiftgram",
+     "apikey": "aikey", "key": "aikey", "aiapikey": "aikey", "token": "aikey", "groqkey": "aikey", "gemini": "geminikey", "geminiapikey": "geminikey",
++    "antirevoke": "antirevoke", "panic": "panicpassword", "fakeseen": "fakelastseen", "fakeon": "fakeonline",
++    "translate": "autotranslate", "stt": "voicetotext", "quickfmt": "quickformat", "videoback": "videobackcamera",
++    "spam": "spamfilter", "miniseek": "miniplayerseek", "nostoryswipe": "disablestoryswipe",
++    "sessionbak": "sessionbackup", "dossier": "dossier", "spy": "spymode", "voicefx": "voicechanger",
++    "faketype": "faketyping", "gravity": "gravityui", "duck": "duckmode", "doublebottom": "doublebottom",
+     "provider": "aiprovider", "model": "aimodel", "language": "ailanguage", "persona": "aipersona", "style": "aistyle", "search": "searchengine",
+     "plugin": "plugins", "marketplaces": "marketplace", "store": "marketplace", "submit": "submitplugin", "assistantsettings": "assistant",
+     "deleted": "deletedchats", "effect": "effects", "profileextra": "profileextras", "support": "developer"
+@@ -160,6 +218,10 @@ private let ayuDeepTargets: [(String, AyuDeepTarget, String, Bool)] = [
+     ("larpstars", .link(.larpStars), "Ayu.LarpStars", false),
+     ("larpton", .link(.larpTon), "Ayu.LarpTon", false),
+     ("update", .link(.update), "Ayu.Update", false),
++    ("perchatprivacy", .link(.perChatPrivacy), "Ayu.Features.PerChatPrivacy", false),
++    ("panicsetup", .link(.panicPasswordSetup), "Ayu.Features.PanicPasswordSetup", false),
++    ("doublebottomsetup", .link(.doubleBottomSetup), "Ayu.Features.DoubleBottomSetup", false),
++    ("autotranslatesetup", .link(.autoTranslateSetup), "Ayu.Features.AutoTranslateSetup", false),
++    ("voicetotextsetup", .link(.voiceToTextSetup), "Ayu.Features.VoiceToTextSetup", false),
++    ("spamfiltersetup", .link(.spamFilterSetup), "Ayu.Features.SpamFilterSetup", false),
++    ("sessionbackupsetup", .link(.sessionBackupSetup), "Ayu.Features.SessionBackupSetup", false),
++    ("dossiersetup", .link(.dossierSetup), "Ayu.Features.DossierSetup", false),
++    ("spymodesetup", .link(.spyModeSetup), "Ayu.Features.SpyModeSetup", false),
++    ("voicechangersetup", .link(.voiceChangerSetup), "Ayu.Features.VoiceChangerSetup", false),
++    ("gravityuisetup", .link(.gravityUISetup), "Ayu.Features.GravityUISetup", false),
++    ("duckmodesetup", .link(.duckModeSetup), "Ayu.Features.DuckModeSetup", false),
+     ("checkupdates", .link(.checkUpdates), "Ayu.CheckUpdates", false),
+     ("channel", .link(.channel), "Ayu.SupportChannel", false),
+     ("developer", .link(.developer), "Ayu.SupportDeveloper", false),
+@@ -190,6 +252,10 @@ private func ayuScreenPage(for key: AyuScreenToggle, context: AccountContext) -> AyuScreenPage {
+     }
+     return .main
+ }
++
++private func ayuFeaturesSettings(_ data: PresentationData) -> AyuGramFeaturesSettings {
++    return AyuGramSettings.shared.features
++}
++
+ private func ayuScreenAllEntries(data: PresentationData, privacy: AyuGramPrivacySettings, extra: AyuGramExtraSettings, client: AyuGramClientSettings, hasAppearance: Bool, update: AyuGramUpdateInfo?) -> [AyuScreenEntry] {
+     let locale = data.strings.baseLanguageCode
+     func s(_ key: String) -> String {
+@@ -205,6 +271,8 @@ private func ayuScreenAllEntries(data: PresentationData, privacy: AyuGramPrivacySettings, extra: AyuGramExtraSettings, client: AyuGramClientSettings, hasAppearance: Bool, update: AyuGramUpdateInfo?) -> [AyuScreenEntry] {
+     let pageItems: [(AyuScreenPage, String, AyuScreenTint, String)] = [
+         (.privacy, "eye.slash.fill", .purple, ghost ? s("Ayu.HeroGhostOn") : (hiddenCount > 0 ? "\(hiddenCount)/\(hidden.count)" : "")),
+         (.chats, "bubble.left.and.bubble.right.fill", .blue, ""),
++        (.features, "sparkles.rectangle.stack.fill", .pink, ""),
++        (.experimental, "atom", .orange, ""),
+         (.ai, "sparkles", .pink, ""),
+         (.client, "paintbrush.fill", .orange, ""),
+         (.security, "lock.shield.fill", .green, ""),
+@@ -380,6 +448,150 @@ private func ayuScreenAllEntries(data: PresentationData, privacy: AyuGramPrivacySettings, extra: AyuGramExtraSettings, client: AyuGramClientSettings, hasAppearance: Bool, update: AyuGramUpdateInfo?) -> [AyuScreenEntry] {
+         entries.append(.footer(id: 820, section: .donate, text: s("Ayu.DonateFooter")))
+ 
++    // MARK: - Features Section
++    let features = ayuFeaturesSettings(data)
++
++    entries.append(.header(id: 900, section: .features, text: s("Ayu.Features.Title")))
++    entries.append(.link(id: 905, section: .features, link: .perChatPrivacy, symbol: "person.2.fill", tint: .blue, title: s("Ayu.Features.PerChatPrivacy"), label: ""))
++
++    entries.append(.header(id: 910, section: .features, text: s("Ayu.Features.PrivacyAdvanced")))
++    entries.append(.toggle(id: 920, section: .features, key: .antiRevoke, symbol: "arrow.uturn.backward.circle.fill", tint: .red, title: s("Ayu.Features.AntiRevoke"), subtitle: s("Ayu.Features.AntiRevokeInfo"), value: privacy.antiRevoke, enabled: true))
++    entries.append(.link(id: 925, section: .features, link: .panicPasswordSetup, symbol: "exclamationmark.shield.fill", tint: .red, title: s("Ayu.Features.PanicPassword"), label: privacy.panicPasswordEnabled ? s("Ayu.Features.Enabled") : s("Ayu.Features.Disabled")))
++    entries.append(.toggle(id: 930, section: .features, key: .fakeLastSeen, symbol: "clock.arrow.2.circlepath", tint: .orange, title: s("Ayu.Features.FakeLastSeen"), subtitle: s("Ayu.Features.FakeLastSeenInfo"), value: privacy.fakeLastSeen != 0, enabled: true))
++    entries.append(.toggle(id: 935, section: .features, key: .fakeOnline, symbol: "wifi.circle.fill", tint: .green, title: s("Ayu.Features.FakeOnline"), subtitle: s("Ayu.Features.FakeOnlineInfo"), value: privacy.fakeOnline, enabled: true))
++    entries.append(.footer(id: 940, section: .features, text: s("Ayu.Features.PrivacyAdvancedFooter")))
++
++    entries.append(.header(id: 950, section: .features, text: s("Ayu.Features.Communication")))
++    entries.append(.link(id: 955, section: .features, link: .autoTranslateSetup, symbol: "text.bubble.fill", tint: .blue, title: s("Ayu.Features.AutoTranslate"), label: features.autoTranslateEnabled ? s("Ayu.Features.Enabled") : s("Ayu.Features.Disabled")))
++    entries.append(.link(id: 960, section: .features, link: .voiceToTextSetup, symbol: "waveform.circle.fill", tint: .purple, title: s("Ayu.Features.VoiceToText"), label: features.voiceToTextEnabled ? s("Ayu.Features.Enabled") : s("Ayu.Features.Disabled")))
++    entries.append(.toggle(id: 965, section: .features, key: .quickFormat, symbol: "textformat", tint: .teal, title: s("Ayu.Features.QuickFormat"), subtitle: s("Ayu.Features.QuickFormatInfo"), value: features.quickFormatToolbar, enabled: true))
++    entries.append(.toggle(id: 970, section: .features, key: .videoBackCamera, symbol: "camera.rotate.fill", tint: .orange, title: s("Ayu.Features.VideoBackCamera"), subtitle: s("Ayu.Features.VideoBackCameraInfo"), value: features.videoMessagesBackCamera, enabled: true))
++    entries.append(.footer(id: 975, section: .features, text: s("Ayu.Features.CommunicationFooter")))
++
++    entries.append(.header(id: 980, section: .features, text: s("Ayu.Features.Filters")))
++    entries.append(.link(id: 985, section: .features, link: .spamFilterSetup, symbol: "line.3.horizontal.decrease.circle.fill", tint: .red, title: s("Ayu.Features.SpamFilter"), label: features.spamFilterEnabled ? s("Ayu.Features.Enabled") : s("Ayu.Features.Disabled")))
++    entries.append(.toggle(id: 990, section: .features, key: .miniPlayerSeek, symbol: "goforward.15", tint: .blue, title: s("Ayu.Features.MiniPlayerSeek"), subtitle: s("Ayu.Features.MiniPlayerSeekInfo"), value: features.miniPlayerSeekEnabled, enabled: true))
++    entries.append(.toggle(id: 995, section: .features, key: .disableStorySwipe, symbol: "camera.circle.fill", tint: .pink, title: s("Ayu.Features.DisableStorySwipe"), subtitle: s("Ayu.Features.DisableStorySwipeInfo"), value: features.disableStoryCameraSwipe, enabled: true))
++    entries.append(.footer(id: 1000, section: .features, text: s("Ayu.Features.FiltersFooter")))
++
++    entries.append(.header(id: 1010, section: .features, text: s("Ayu.Features.Security")))
++    entries.append(.link(id: 1015, section: .features, link: .sessionBackupSetup, symbol: "lock.icloud.fill", tint: .green, title: s("Ayu.Features.SessionBackup"), label: features.sessionBackupEnabled ? s("Ayu.Features.Enabled") : s("Ayu.Features.Disabled")))
++    entries.append(.link(id: 1020, section: .features, link: .dossierSetup, symbol: "doc.text.magnifyingglass", tint: .indigo, title: s("Ayu.Features.Dossier"), label: features.dossierEnabled ? s("Ayu.Features.Enabled") : s("Ayu.Features.Disabled")))
++    entries.append(.footer(id: 1025, section: .features, text: s("Ayu.Features.SecurityFooter")))
++
++    // MARK: - Privacy Advanced Section
++    entries.append(.header(id: 1100, section: .privacyAdvanced, text: s("Ayu.PrivacyAdvanced.Title")))
++    entries.append(.link(id: 1110, section: .privacyAdvanced, link: .doubleBottomSetup, symbol: "square.split.2x1.fill", tint: .purple, title: s("Ayu.PrivacyAdvanced.DoubleBottom"), label: features.doubleBottomEnabled ? s("Ayu.Features.Enabled") : s("Ayu.Features.Disabled")))
++    entries.append(.toggle(id: 1120, section: .privacyAdvanced, key: .doubleBottom, symbol: "lock.square.fill", tint: .purple, title: s("Ayu.PrivacyAdvanced.DoubleBottomToggle"), subtitle: s("Ayu.PrivacyAdvanced.DoubleBottomInfo"), value: features.doubleBottomEnabled, enabled: true))
++    entries.append(.footer(id: 1130, section: .privacyAdvanced, text: s("Ayu.PrivacyAdvanced.Footer")))
++
++    // MARK: - Spy Section
++    entries.append(.header(id: 1200, section: .spy, text: s("Ayu.Spy.Title")))
++    entries.append(.link(id: 1210, section: .spy, link: .spyModeSetup, symbol: "eye.slash.circle.fill", tint: .gray, title: s("Ayu.Spy.Mode"), label: features.spyModeEnabled ? s("Ayu.Features.Enabled") : s("Ayu.Features.Disabled")))
++    entries.append(.toggle(id: 1220, section: .spy, key: .spyMode, symbol: "eye.slash.fill", tint: .gray, title: s("Ayu.Spy.ModeToggle"), subtitle: s("Ayu.Spy.ModeInfo"), value: features.spyModeEnabled, enabled: true))
++    entries.append(.footer(id: 1230, section: .spy, text: s("Ayu.Spy.Footer")))
++
++    // MARK: - Fun Section
++    entries.append(.header(id: 1300, section: .fun, text: s("Ayu.Fun.Title")))
++    entries.append(.link(id: 1310, section: .fun, link: .voiceChangerSetup, symbol: "waveform.circle.fill", tint: .pink, title: s("Ayu.Fun.VoiceChanger"), label: features.voiceChangerEnabled ? s("Ayu.Features.Enabled") : s("Ayu.Features.Disabled")))
++    entries.append(.toggle(id: 1320, section: .fun, key: .voiceChanger, symbol: "waveform", tint: .pink, title: s("Ayu.Fun.VoiceChangerToggle"), subtitle: s("Ayu.Fun.VoiceChangerInfo"), value: features.voiceChangerEnabled, enabled: true))
++    entries.append(.toggle(id: 1330, section: .fun, key: .fakeTyping, symbol: "keyboard.fill", tint: .blue, title: s("Ayu.Fun.FakeTyping"), subtitle: s("Ayu.Fun.FakeTypingInfo"), value: features.fakeTypingEnabled, enabled: true))
++    entries.append(.toggle(id: 1340, section: .fun, key: .gravityUI, symbol: "iphone.gen3.radiowaves.left.and.right", tint: .orange, title: s("Ayu.Fun.GravityUI"), subtitle: s("Ayu.Fun.GravityUIInfo"), value: features.gravityUIEnabled, enabled: true))
++    entries.append(.link(id: 1350, section: .fun, link: .duckModeSetup, symbol: "bird.fill", tint: .yellow, title: s("Ayu.Fun.DuckMode"), label: features.duckModeEnabled ? s("Ayu.Features.Enabled") : s("Ayu.Features.Disabled")))
++    entries.append(.toggle(id: 1360, section: .fun, key: .duckMode, symbol: "bird.fill", tint: .yellow, title: s("Ayu.Fun.DuckModeToggle"), subtitle: s("Ayu.Fun.DuckModeInfo"), value: features.duckModeEnabled, enabled: true))
++    entries.append(.footer(id: 1370, section: .fun, text: s("Ayu.Fun.Footer")))
++
++    // MARK: - Experimental Section
++    entries.append(.header(id: 1400, section: .experimental, text: s("Ayu.Experimental.Title")))
++    entries.append(.toggle(id: 1410, section: .experimental, key: .antiRevoke, symbol: "exclamationmark.triangle.fill", tint: .red, title: s("Ayu.Experimental.AntiRevoke"), subtitle: s("Ayu.Experimental.AntiRevokeWarning"), value: privacy.antiRevoke, enabled: true))
++    entries.append(.footer(id: 1420, section: .experimental, text: s("Ayu.Experimental.Footer")))
++
+     return entries
+ }

@@ -108,12 +108,44 @@ jobs:
           if ! command -v ccache >/dev/null; then brew install ccache; fi
           ccache --version
 
-      - name: Restore Bazel cache
+      - name: Restore Bazel cache (GitHub Actions fallback)
         uses: actions/cache@v4
         with:
           path: ~/telegram-bazel-cache
           key: ayugram-bazel-${{ github.run_id }}
           restore-keys: ayugram-bazel-
+
+      - name: Configure Bazel Remote Cache (Cloudflare R2)
+        if: env.R2_ACCOUNT_ID != '' && env.R2_ACCESS_KEY_ID != '' && env.R2_SECRET_ACCESS_KEY != ''
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$R2_ACCOUNT_ID" && -n "$R2_ACCESS_KEY_ID" && -n "$R2_SECRET_ACCESS_KEY" && -n "$R2_BUCKET" ]]; then
+            echo "Configuring Bazel Remote Cache with Cloudflare R2..."
+            cat >> ~/.bazelrc <<EOF
+# Cloudflare R2 Remote Cache
+build --remote_cache=https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_BUCKET}
+build --remote_upload_local_results=true
+build --remote_timeout=30
+build --experimental_remote_spawn_cache=true
+build --experimental_guard_against_concurrent_changes=true
+EOF
+            # Create R2 credentials file for Bazel
+            cat > ~/.bazel-credentials <<EOF
+[https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com]
+username = ${R2_ACCESS_KEY_ID}
+password = ${R2_SECRET_ACCESS_KEY}
+EOF
+            chmod 600 ~/.bazel-credentials
+            echo "BAZEL_REMOTE_CACHE=https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_BUCKET}" >> "$GITHUB_ENV"
+            echo "R2 configured successfully"
+          else
+            echo "R2 secrets not configured, skipping remote cache"
+          fi
 
       - name: Build device IPA
         env:
@@ -126,6 +158,11 @@ jobs:
           AYUGRAM_BAZEL_CACHE: ${{ runner.temp }}/telegram-bazel-cache
         run: |
           set -euo pipefail
+          # Pass R2 credentials to Bazel if configured
+          if [[ -n "${BAZEL_REMOTE_CACHE:-}" && -f ~/.bazel-credentials ]]; then
+            export BAZEL_REMOTE_AUTH_FILE=~/.bazel-credentials
+            echo "Using Bazel Remote Cache: $BAZEL_REMOTE_CACHE"
+          fi
           python - <<'PY'
           from pathlib import Path
 
