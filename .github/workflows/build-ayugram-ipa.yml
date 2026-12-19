@@ -1,6 +1,8 @@
 name: Build AyuGram iOS custom unsigned IPA
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       app_bundle_id:
