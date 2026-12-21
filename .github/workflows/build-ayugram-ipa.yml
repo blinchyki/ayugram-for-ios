@@ -43,7 +43,7 @@ jobs:
       - name: Checkout AyuGram iOS source (fork with patches applied)
         uses: actions/checkout@v4
         with:
-          repository: blinchyki/AyuGram-iOS
+          repository: Abdurrahman7854/AyuGram-iOS
           ref: features/camera-fixes
           path: source
           submodules: recursive
